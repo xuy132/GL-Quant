@@ -4,9 +4,10 @@
 盘后选股计划脚本 (Task A)
 运行时间：每个交易日 16:00 北京时间 (UTC 08:00)
 功能：全市场过滤（东财优先，限流自动切新浪 stock_zh_a_spot_sina 兜底）
-      + 多策略评分（放量突破 / 缩量回踩 / 超跌反转 / 趋势质量 / 资金热度）
+      + 多策略打分与综合评分（放量突破 / 缩量回踩 / 超跌反转 / 趋势质量 / 资金热度）
+      + 按综合分降序、达标才进计划（不强求每个策略硬凑一只）
       + 重点候选近 7 天公告高危排雷（命中默认剔除，输出横框摘要）
-输出：data/plan.json
+输出：data/plan.json、data/last_after_market.json
 """
 
 from __future__ import annotations
@@ -36,7 +37,11 @@ MAX_POSITION_PCT = 0.30
 MIN_AVG_AMOUNT = 80_000_000
 LOOKBACK_DAYS = 60
 CANDIDATE_POOL_LIMIT = 200
-MIN_CANDIDATE_SCORE = 45.0
+
+# 综合分入围门槛与弱市兜底微调阈值（最多下调 5 分，不强行凑满 5 只）
+MIN_COMPOSITE_SCORE = 62.0
+FALLBACK_COMPOSITE_SCORE = 57.0
+STRONG_STRATEGY_THRESHOLD = 65.0
 
 ANNOUNCEMENT_CHECK_LIMIT = 20
 ANNOUNCEMENT_LOOKBACK_DAYS = 7
@@ -565,6 +570,10 @@ def _score_money_flow(close: pd.Series, volume: pd.Series, amount: pd.Series, vo
 
 
 def calc_factors(hist: pd.DataFrame) -> Dict[str, Any]:
+    """
+    计算 5 大策略单项得分，并合成综合分：
+    composite_score = min(100, 0.50 * 最高单项分 + 0.35 * 其余策略均分 + 共振加分)
+    """
     if hist is None or len(hist) < 30:
         return {}
 
@@ -614,15 +623,28 @@ def calc_factors(hist: pd.DataFrame) -> Dict[str, Any]:
         strategy_tags["money_flow"] = tg
 
     best_key = max(strategy_scores, key=lambda k: strategy_scores[k]) if strategy_scores else "breakout"
-    best_score = strategy_scores.get(best_key, 0.0)
+    top_score = float(strategy_scores.get(best_key, 0.0))
+    other_list = [float(v) for k, v in strategy_scores.items() if k != best_key]
+    other_avg = float(np.mean(other_list)) if other_list else 0.0
+
+    strong_cnt = sum(1 for v in strategy_scores.values() if float(v) >= STRONG_STRATEGY_THRESHOLD)
+    resonance_bonus = 10.0 if strong_cnt >= 3 else (5.0 if strong_cnt == 2 else 0.0)
+    composite_score = round(min(100.0, 0.50 * top_score + 0.35 * other_avg + resonance_bonus), 1)
+
     best_label = STRATEGY_LABELS.get(best_key, best_key)
-    best_tags = strategy_tags.get(best_key, [])
+    best_tags = list(strategy_tags.get(best_key, []))
+    if resonance_bonus > 0:
+        best_tags.append(f"{strong_cnt}策略共振+{int(resonance_bonus)}分")
 
     return {
         "strategy_key": best_key,
         "strategy_name": best_label,
         "strategy_tags": best_tags,
         "strategy_scores": strategy_scores,
+        "top_strategy_score": round(top_score, 1),
+        "other_avg_score": round(other_avg, 1),
+        "resonance_count": strong_cnt,
+        "resonance_bonus": resonance_bonus,
         "ma5": round(ma5, 2),
         "ma10": round(ma10, 2),
         "ma20": round(ma20, 2),
@@ -632,15 +654,53 @@ def calc_factors(hist: pd.DataFrame) -> Dict[str, Any]:
         "bullish": bullish,
         "avg_amount_5": round(avg_amount_5, 2),
         "money_flow_proxy": round(money_flow_proxy, 2),
-        "score": round(best_score, 1),
+        "score": composite_score,
+        "composite_score": composite_score,
         "last_close": round(float(close.iloc[-1]), 2),
         "last_high": round(float(high.iloc[-1]), 2),
         "last_low": round(float(low.iloc[-1]), 2),
     }
 
 
-def select_candidates(spot_df: pd.DataFrame, max_n: int = 5, prefer_sina: bool = False) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, Any]]:
-    raw_candidates: List[Dict[str, Any]] = []
+def build_strategy_picks(scored_items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    各策略选出代表股票，按综合分从高到低排列（供前端左侧默认展示 5 只 + 点击查看更多）
+    """
+    picked_by_strategy: Dict[str, Dict[str, Any]] = {}
+    used_codes = set()
+
+    for item in sorted(scored_items, key=lambda x: float(x.get("score", 0)), reverse=True):
+        s_key = str(item.get("strategy_key") or item.get("strategy") or "")
+        code = str(item.get("code") or "")
+        if not code or code in used_codes:
+            continue
+        if s_key and s_key not in picked_by_strategy:
+            picked_by_strategy[s_key] = item
+            used_codes.add(code)
+
+    picks = list(picked_by_strategy.values())
+    for item in sorted(scored_items, key=lambda x: float(x.get("score", 0)), reverse=True):
+        if len(picks) >= 15:
+            break
+        code = str(item.get("code") or "")
+        if code and code not in used_codes:
+            picks.append(item)
+            used_codes.add(code)
+
+    picks.sort(key=lambda x: float(x.get("score", 0)), reverse=True)
+    return picks
+
+
+def select_candidates(
+    spot_df: pd.DataFrame,
+    max_n: int = 5,
+    prefer_sina: bool = False,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, Any], List[Dict[str, Any]]]:
+    """
+    按综合分从高到低排序，达到综合分门槛才进入盘后选股计划池（不强求每个策略硬凑一只），
+    并对重点候选做近 7 天公告排雷。
+    """
+    all_scored: List[Dict[str, Any]] = []
     records = spot_df.to_dict("records")
     total = len(records)
     valid_hist_cnt = 0
@@ -658,9 +718,7 @@ def select_candidates(spot_df: pd.DataFrame, max_n: int = 5, prefer_sina: bool =
         valid_hist_cnt += 1
 
         factors = calc_factors(hist)
-        if not factors or float(factors.get("score", 0)) < MIN_CANDIDATE_SCORE:
-            continue
-        if float(factors["avg_amount_5"]) < MIN_AVG_AMOUNT:
+        if not factors or float(factors.get("avg_amount_5", 0.0)) < MIN_AVG_AMOUNT:
             continue
 
         name = str(row.get("name", ""))
@@ -674,19 +732,20 @@ def select_candidates(spot_df: pd.DataFrame, max_n: int = 5, prefer_sina: bool =
         stop_loss = round(price * 0.95, 2)
 
         score_val = float(factors["score"])
-        pos_pct = round(min(0.18 + max(score_val - MIN_CANDIDATE_SCORE, 0.0) / 100.0 * 0.12, MAX_POSITION_PCT), 3)
+        pos_pct = round(min(0.15 + max(score_val - FALLBACK_COMPOSITE_SCORE, 0.0) / 100.0 * 0.15, MAX_POSITION_PCT), 3)
 
         strat_name = str(factors.get("strategy_name", "放量突破"))
         tags = factors.get("strategy_tags", [])
-        detail_str = " + ".join(tags[:3]) if tags else "多因子共振"
+        detail_str = " + ".join(tags[:3]) if tags else "综合因子达标"
         reason = f"[{strat_name}] {detail_str}"
 
-        raw_candidates.append({
+        all_scored.append({
             "code": code,
             "name": name,
             "price": price,
             "score": score_val,
             "strategy": strat_name,
+            "strategy_key": factors.get("strategy_key", "breakout"),
             "reason": reason,
             "buy_range": [buy_low, buy_high],
             "stop_loss": stop_loss,
@@ -699,50 +758,45 @@ def select_candidates(spot_df: pd.DataFrame, max_n: int = 5, prefer_sina: bool =
             "factors": factors,
         })
 
-    diverse_pool: List[Dict[str, Any]] = []
-    seen_codes = set()
-    by_strategy: Dict[str, List[Dict[str, Any]]] = {}
-    for c in sorted(raw_candidates, key=lambda x: x["score"], reverse=True):
-        by_strategy.setdefault(c["strategy"], []).append(c)
+    all_scored.sort(key=lambda x: float(x["score"]), reverse=True)
+    strategy_picks = build_strategy_picks(all_scored)
 
-    for strat_items in by_strategy.values():
-        top_one = strat_items[0]
-        if top_one["code"] not in seen_codes and len(diverse_pool) < max_n:
-            diverse_pool.append(top_one)
-            seen_codes.add(top_one["code"])
+    # 综合分达标线筛选：优先用 MIN_COMPOSITE_SCORE (62.0)；若不足 2 只则下调最多 5 分至 57.0 兜底，不硬凑数量
+    qualified = [x for x in all_scored if float(x["score"]) >= MIN_COMPOSITE_SCORE]
+    threshold_used = MIN_COMPOSITE_SCORE
+    if len(qualified) < 2:
+        fallback_items = [x for x in all_scored if float(x["score"]) >= FALLBACK_COMPOSITE_SCORE]
+        if len(fallback_items) > len(qualified):
+            qualified = fallback_items
+            threshold_used = FALLBACK_COMPOSITE_SCORE
 
-    for c in sorted(raw_candidates, key=lambda x: x["score"], reverse=True):
-        if len(diverse_pool) >= max_n:
-            break
-        if c["code"] not in seen_codes:
-            diverse_pool.append(c)
-            seen_codes.add(c["code"])
+    log(
+        f"有效日线共 {valid_hist_cnt} 只 | 综合分达标 {len(qualified)} 只（阈值 {threshold_used} 分） | 开始重点公告排雷..."
+    )
 
-    diverse_pool = sorted(diverse_pool, key=lambda x: x["score"], reverse=True)[:max_n]
-    log(f"有效日线共 {valid_hist_cnt} 只，初筛候选 {len(raw_candidates)} 只，开始重点公告排雷...")
-
-    # 取重点候选（最多 20 只）做近 7 天公告排雷，命中高危直接剔除
-    priority_pool = sorted(raw_candidates, key=lambda x: x["score"], reverse=True)[:ANNOUNCEMENT_CHECK_LIMIT]
+    priority_pool = qualified[:ANNOUNCEMENT_CHECK_LIMIT]
     _, excluded, ann_summary = screen_announcements_for_pool(
         priority_pool,
         limit=ANNOUNCEMENT_CHECK_LIMIT,
         lookback_days=ANNOUNCEMENT_LOOKBACK_DAYS,
     )
     excluded_codes = {x["code"] for x in excluded}
-    final_candidates = [c for c in diverse_pool if c["code"] not in excluded_codes]
 
-    if len(final_candidates) < max_n:
-        for c in sorted(raw_candidates, key=lambda x: x["score"], reverse=True):
-            if len(final_candidates) >= max_n:
-                break
-            if c["code"] not in excluded_codes and all(x["code"] != c["code"] for x in final_candidates):
-                final_candidates.append(c)
+    # 按综合分从高到低直接取达标且未被公告排雷剔除的标的（不强求每个策略硬凑一只）
+    final_candidates = [c for c in qualified if c["code"] not in excluded_codes][:max_n]
 
     log(ann_summary["summary_text"])
-    return final_candidates, excluded, ann_summary
+    return final_candidates, excluded, ann_summary, strategy_picks
 
 
-def build_plan(candidates: List[Dict], excluded: List[Dict], ann_summary: Dict[str, Any], data_source: str) -> Dict[str, Any]:
+def build_plan(
+    candidates: List[Dict],
+    excluded: List[Dict],
+    ann_summary: Dict[str, Any],
+    strategy_picks: List[Dict[str, Any]],
+    data_source: str,
+    threshold_used: float = MIN_COMPOSITE_SCORE,
+) -> Dict[str, Any]:
     now = now_bj()
     return {
         "generated_at": now.isoformat(),
@@ -750,12 +804,15 @@ def build_plan(candidates: List[Dict], excluded: List[Dict], ann_summary: Dict[s
         "next_focus_date": (now + timedelta(days=1)).strftime("%Y-%m-%d"),
         "capital": TOTAL_CAPITAL,
         "max_single_position_pct": MAX_POSITION_PCT,
+        "ranking_mode": "composite_score_desc",
+        "min_composite_score": threshold_used,
         "data_source": data_source,
         "strategies": [STRATEGY_LABELS.get(k, k) for k in ENABLED_STRATEGIES],
+        "strategy_picks": strategy_picks,
         "announcement_check": ann_summary,
         "risk_excluded": excluded,
         "candidates": candidates,
-        "market_note": f"数据源 {data_source}（akshare），多策略 + 公告高危排雷，仅供学习研究，不构成投资建议",
+        "market_note": f"数据源 {data_source}（akshare），综合评分排序 + 公告高危排雷，仅供学习研究，不构成投资建议",
         "status": "ok" if candidates else "empty",
     }
 
@@ -790,6 +847,7 @@ def main() -> int:
                 "generated_at": now_bj().isoformat(),
                 "trade_date": now_bj().strftime("%Y-%m-%d"),
                 "candidates": [],
+                "strategy_picks": [],
                 "status": "non_trading_day",
                 "market_note": "非交易日",
             }
@@ -806,8 +864,20 @@ def main() -> int:
         spot = spot.sort_values("amount", ascending=False).head(CANDIDATE_POOL_LIMIT)
         log(f"深度计算候选池：{len(spot)} 只（数据源：{data_source}）")
 
-        candidates, excluded, ann_summary = select_candidates(spot, max_n=5, prefer_sina=prefer_sina)
-        plan = build_plan(candidates, excluded, ann_summary, data_source)
+        candidates, excluded, ann_summary, strategy_picks = select_candidates(
+            spot, max_n=5, prefer_sina=prefer_sina
+        )
+        qualified_cnt = sum(1 for c in candidates if float(c.get("score", 0)) >= MIN_COMPOSITE_SCORE)
+        threshold_used = MIN_COMPOSITE_SCORE if qualified_cnt == len(candidates) and len(candidates) >= 2 else FALLBACK_COMPOSITE_SCORE
+
+        plan = build_plan(
+            candidates,
+            excluded,
+            ann_summary,
+            strategy_picks,
+            data_source,
+            threshold_used=threshold_used,
+        )
         save_json(plan, plan_path)
 
         summary = {
@@ -829,6 +899,7 @@ def main() -> int:
             fail_plan = {
                 "generated_at": now_bj().isoformat(),
                 "candidates": [],
+                "strategy_picks": [],
                 "status": "error",
                 "error": str(e),
             }

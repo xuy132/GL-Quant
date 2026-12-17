@@ -3,18 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>观澜量化 · 10万实盘作战日历与早盘排雷看板</title>
+  <title>观澜量化 · 10万实盘作战日历与选股看板</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     body {
-      background: #090d16;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(14, 165, 233, 0.12), transparent 36%),
+        radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.08), transparent 34%),
+        #070b14;
       color: #e5e7eb;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
     }
     .panel {
-      background: linear-gradient(180deg, rgba(17, 24, 39, 0.94) 0%, rgba(12, 18, 30, 0.98) 100%);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(10, 15, 26, 0.98) 100%);
       border: 1px solid rgba(51, 65, 85, 0.55);
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
     }
     .cal-day {
       min-height: 76px;
@@ -23,12 +27,13 @@
       transition: all 0.15s ease;
     }
     .cal-day:hover {
-      border-color: rgba(96, 165, 250, 0.75);
-      background: rgba(30, 41, 59, 0.82);
+      border-color: rgba(56, 189, 248, 0.75);
+      background: rgba(30, 41, 59, 0.85);
+      transform: translateY(-1px);
     }
     .cal-day.selected {
       border-color: #38bdf8;
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55);
     }
   </style>
 </head>
@@ -37,14 +42,14 @@
     <!-- 顶部标题栏 -->
     <header class="panel rounded-2xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
-        <div class="flex items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2.5">
           <span class="text-xl">🌊</span>
-          <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white">观澜量化 · 10万实盘作战日历与早盘排雷看板</h1>
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white">观澜量化 · 10万实盘作战日历与选股看板</h1>
           <span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-medium text-sky-300 border border-sky-500/30">
-            10万级资金 · 多策略 + 公告排雷
+            10万级资金 · 综合评分 + 计划池排雷
           </span>
         </div>
-        <p class="mt-1 text-xs text-slate-400">
+        <p class="mt-1.5 text-xs text-slate-400">
           费率：佣金万二 / 卖出印花税万五 · 风控：最多3只、单票≤35%、单笔亏损≤2%、硬止损-5%、+8%后回撤3%移动止盈、满3日&lt;2%时间止损
         </p>
       </div>
@@ -58,7 +63,7 @@
     <div id="announcementBanner" class="rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-4 py-2.5 text-xs md:text-sm text-emerald-200 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <span id="bannerDot" class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
-        <span id="bannerText">已对 20 只重点候选做近期公告排雷，未检出减持 / 立案 / 退市等高风险信号。</span>
+        <span id="bannerText">已对盘后选股计划池内股票做近期（近 7 天）公告排雷，未检出减持 / 立案 / 退市等高风险信号。</span>
       </div>
       <span id="bannerBadge" class="shrink-0 rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">安全放行</span>
     </div>
@@ -87,37 +92,31 @@
       </div>
     </section>
 
-    <!-- 整合模块：10万实盘作战日历（持仓状态 + 日历视图 + 当日交割/持仓详情） -->
+    <!-- 10万实盘作战日历 -->
     <section class="panel rounded-2xl p-5 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 class="text-base md:text-lg font-semibold text-white flex items-center gap-2">
-            <span>📅 10万实盘作战日历</span>
-            <span class="text-xs font-normal text-slate-400">（持仓追踪 + 买卖交割整合，点击日期查看明细）</span>
-          </h2>
-        </div>
+        <h2 class="text-base md:text-lg font-semibold text-white flex items-center gap-2">
+          <span>📅 10万实盘作战日历</span>
+          <span class="text-xs font-normal text-slate-400">（持仓追踪 + 买卖交割整合，点击日期查看明细）</span>
+        </h2>
         <div class="flex items-center gap-2">
-          <button id="prevMonthBtn" class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700">◀ 上月</button>
+          <button id="prevMonthBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700">◀ 上月</button>
           <div id="calendarMonthLabel" class="min-w-[110px] text-center text-sm font-semibold text-white font-mono">2026年 12月</div>
-          <button id="nextMonthBtn" class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700">下月 ▶</button>
+          <button id="nextMonthBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700">下月 ▶</button>
         </div>
       </div>
 
-      <!-- 持仓与明日计划摘要条 -->
       <div id="positionSummaryStrip" class="rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-3 text-xs md:text-sm text-slate-200 space-y-1.5">
         <div id="currentPositionsLine">📌 当前持仓：暂无持仓</div>
         <div id="nextPlanLine" class="text-sky-300/90">📋 盘后候选：加载中...</div>
       </div>
 
-      <!-- 星期表头 -->
       <div class="grid grid-cols-7 gap-2 text-center text-xs text-slate-400 pb-1">
         <div>周日</div><div>周一</div><div>周二</div><div>周三</div><div>周四</div><div>周五</div><div>周六</div>
       </div>
 
-      <!-- 日历网格 -->
       <div id="calendarGrid" class="grid grid-cols-7 gap-2"></div>
 
-      <!-- 选中日期的交割与持仓明细 -->
       <div id="selectedDayPanel" class="rounded-xl border border-slate-700/70 bg-slate-900/85 p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div class="text-sm font-semibold text-white">
@@ -142,18 +141,19 @@
       </div>
     </section>
 
-    <!-- 早盘排雷 & 盘后选股计划 -->
+    <!-- 双栏选股区：左侧 各策略选出股票（默认5只，点击查看更多） | 右侧 盘后选股计划 -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <!-- 早盘排雷结果 -->
       <div class="panel rounded-2xl p-5 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-semibold text-white">🛡️ 早盘排雷安全名单</h2>
-          <span id="safeCountBadge" class="rounded bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">安全 0 · 剔除 0</span>
+          <h2 class="text-base font-semibold text-white">🧩 各策略选出股票</h2>
+          <span id="strategyPicksBadge" class="rounded bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">展现 5 只</span>
         </div>
-        <div id="safeListContainer" class="space-y-2.5 text-xs"></div>
+        <div id="strategyPicksContainer" class="space-y-2.5 text-xs"></div>
+        <button id="toggleMorePicksBtn" type="button" class="hidden w-full rounded-lg border border-slate-700 bg-slate-800/75 py-2 text-xs text-sky-300 hover:bg-slate-700/80 transition">
+          点击查看更多
+        </button>
       </div>
 
-      <!-- 盘后选股计划 -->
       <div class="panel rounded-2xl p-5 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-semibold text-white">🎯 盘后选股计划</h2>
@@ -162,415 +162,28 @@
         <div id="planListContainer" class="space-y-2.5 text-xs"></div>
       </div>
     </section>
+
+    <!-- 页面最底部：截图 / 补充说明区 -->
+    <footer id="bottomAppendix" class="panel rounded-2xl p-5 space-y-3 text-xs text-slate-400">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold text-slate-200">🖼️ 补充说明与实盘记录截图</h2>
+        <span>提示：点击任意股票卡片/代码可查看分时、日K、周K、月K</span>
+      </div>
+      <p class="leading-relaxed">
+        本看板数据由自动化流水线生成并同步至仓库，仅作量化研究与模拟记账参考，不构成实盘投资建议。如需补充实盘截图，可将图片放入仓库目录（如 <code class="text-slate-200">assets/</code>）并在下方补充展示。
+      </p>
+      <div id="appendixGallery" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div class="rounded-xl border border-dashed border-slate-700/80 bg-slate-950/50 p-4 text-slate-500">
+          预留截图位 1：可在此挂载实盘交割/盘面截图
+        </div>
+        <div class="rounded-xl border border-dashed border-slate-700/80 bg-slate-950/50 p-4 text-slate-500">
+          预留截图位 2：可在此挂载策略参数/回测补充记录
+        </div>
+      </div>
+    </footer>
   </div>
 
-  <script>
-    const state = {
-      portfolio: null,
-      plan: null,
-      morning: null,
-      viewYear: 2026,
-      viewMonth: 11, // 0-indexed: 11 = 12月
-      selectedDate: null,
-      chartInstance: null,
-    };
-
-    const fmtMoney = (v) => "¥" + Number(v || 0).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const fmtPct = (v) => {
-      const n = Number(v || 0);
-      return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
-    };
-
-    async function fetchJsonSafe(url) {
-      try {
-        const res = await fetch(`${url}?t=${Date.now()}`);
-        if (!res.ok) return null;
-        return await res.json();
-      } catch {
-        return null;
-      }
-    }
-
-    function renderAnnouncementBanner(plan, morning) {
-      const ann = (morning && morning.announcement_check && morning.announcement_check.summary_text)
-        ? morning.announcement_check
-        : (plan && plan.announcement_check ? plan.announcement_check : null);
-
-      const banner = document.getElementById("announcementBanner");
-      const dot = document.getElementById("bannerDot");
-      const text = document.getElementById("bannerText");
-      const badge = document.getElementById("bannerBadge");
-
-      if (!ann) {
-        text.textContent = "已对重点候选做近期公告排雷，未检出减持 / 立案 / 退市等高风险信号。";
-        return;
-      }
-      text.textContent = ann.summary_text;
-      if (Number(ann.high_risk_count || 0) > 0) {
-        banner.className = "rounded-xl border border-rose-500/40 bg-rose-950/35 px-4 py-2.5 text-xs md:text-sm text-rose-200 flex items-center justify-between gap-3";
-        dot.className = "inline-block h-2 w-2 rounded-full bg-rose-400";
-        badge.className = "shrink-0 rounded bg-rose-500/20 px-2 py-0.5 text-[11px] text-rose-300";
-        badge.textContent = `高危拦截 ${ann.high_risk_count} 只`;
-      } else {
-        banner.className = "rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-4 py-2.5 text-xs md:text-sm text-emerald-200 flex items-center justify-between gap-3";
-        dot.className = "inline-block h-2 w-2 rounded-full bg-emerald-400";
-        badge.className = "shrink-0 rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300";
-        badge.textContent = "安全放行";
-      }
-    }
-
-    function renderAccountSummary(p, plan) {
-      const initCap = Number((p && (p.init_capital || p.initial_capital)) || 100000);
-      const totalAssets = Number((p && p.total_assets) || initCap);
-      const cash = Number((p && p.cash) || initCap);
-      const mv = Math.max(0, totalAssets - cash);
-      const retPct = Number((p && p.total_return_pct) || ((totalAssets / initCap - 1) * 100));
-      const maxDd = Number((p && p.max_drawdown_pct) || 0);
-      const stats = (p && p.stats) || {};
-      const positions = (p && p.positions) || [];
-
-      document.getElementById("updatedAt").textContent = (p && p.updated_at) ? p.updated_at.replace("T", " ").slice(0, 19) : "--";
-      document.getElementById("activeStrategies").textContent = (plan && Array.isArray(plan.strategies) && plan.strategies.length)
-        ? plan.strategies.join(" · ")
-        : "放量突破 · 缩量回踩 · 超跌反转 · 趋势质量 · 资金热度";
-
-      document.getElementById("totalAssets").textContent = fmtMoney(totalAssets);
-      document.getElementById("assetsSub").textContent = `持仓 ${positions.length} 只`;
-
-      const retEl = document.getElementById("totalReturnPct");
-      retEl.textContent = fmtPct(retPct);
-      retEl.className = `mt-1.5 text-2xl font-bold font-mono ${retPct >= 0 ? "text-rose-400" : "text-emerald-400"}`;
-
-      document.getElementById("maxDrawdownPct").textContent = `最大回撤 -${Math.abs(maxDd).toFixed(2)}%`;
-      document.getElementById("cashBalance").textContent = fmtMoney(cash);
-      document.getElementById("marketValueSub").textContent = `持仓市值 ${fmtMoney(mv)}`;
-
-      document.getElementById("winRate").textContent = `${Number(stats.win_rate || 0).toFixed(1)}%`;
-      document.getElementById("winLossSub").textContent = `${stats.win_trades || 0}胜 / ${stats.loss_trades || 0}负 · 盈亏比 ${Number(stats.profit_loss_ratio || 0).toFixed(2)}`;
-
-      if (positions.length > 0) {
-        const desc = positions.map(pos => {
-          const pct = Number(pos.unrealized_pct || 0);
-          return `${pos.code} ${pos.name}（${pos.shares}股 · 成本${Number(pos.buy_price).toFixed(2)} → 现价${Number(pos.last_price || pos.buy_price).toFixed(2)} · 浮盈${fmtPct(pct)} · 止损${Number(pos.stop_loss || 0).toFixed(2)}）`;
-        }).join(" ； ");
-        document.getElementById("currentPositionsLine").textContent = `📌 当前持仓（${positions.length}/3）：${desc}`;
-      } else {
-        document.getElementById("currentPositionsLine").textContent = "📌 当前持仓：暂无持仓（空仓观望）";
-      }
-
-      const cands = (plan && plan.candidates) || [];
-      if (cands.length > 0) {
-        const top = cands.slice(0, 3).map(c => `${c.code} ${c.name}[${c.strategy || "多策略"} ${c.score}分]`).join("、");
-        document.getElementById("nextPlanLine").textContent = `📋 盘后候选（${cands.length}只）：${top}`;
-      } else {
-        document.getElementById("nextPlanLine").textContent = "📋 盘后候选：暂无符合条件标的";
-      }
-    }
-
-    function buildDayMap(portfolio) {
-      const curve = (portfolio && portfolio.equity_curve) || [];
-      const trades = (portfolio && (portfolio.all_trades || portfolio.trades)) || [];
-      const map = {};
-
-      for (let i = 0; i < curve.length; i++) {
-        const pt = curve[i];
-        const prevEq = i > 0 ? Number(curve[i - 1].equity || pt.equity) : Number((portfolio && (portfolio.init_capital || portfolio.initial_capital)) || pt.equity);
-        const curEq = Number(pt.equity || prevEq);
-        const dayPct = prevEq > 0 ? ((curEq / prevEq) - 1) * 100 : 0;
-        map[pt.date] = {
-          date: pt.date,
-          equity: curEq,
-          benchmark: Number(pt.benchmark || curEq),
-          dayPct,
-          trades: [],
-        };
-      }
-
-      for (const tr of trades) {
-        const d = tr.date || tr.exit_date || tr.entry_date;
-        if (!d) continue;
-        if (!map[d]) {
-          map[d] = { date: d, equity: null, benchmark: null, dayPct: 0, trades: [] };
-        }
-        map[d].trades.push(tr);
-      }
-
-      return map;
-    }
-
-    function renderCalendar() {
-      const dayMap = buildDayMap(state.portfolio);
-      const year = state.viewYear;
-      const month = state.viewMonth;
-
-      document.getElementById("calendarMonthLabel").textContent = `${year}年 ${month + 1}月`;
-
-      const firstDay = new Date(year, month, 1);
-      const lastDay = new Date(year, month + 1, 0);
-      const startWeekday = firstDay.getDay();
-      const totalDays = lastDay.getDate();
-
-      const grid = document.getElementById("calendarGrid");
-      grid.innerHTML = "";
-
-      for (let i = 0; i < startWeekday; i++) {
-        const empty = document.createElement("div");
-        empty.className = "rounded-lg bg-slate-950/30 border border-slate-800/40 min-h-[76px]";
-        grid.appendChild(empty);
-      }
-
-      const positions = (state.portfolio && state.portfolio.positions) || [];
-
-      for (let day = 1; day <= totalDays; day++) {
-        const mm = String(month + 1).padStart(2, "0");
-        const dd = String(day).padStart(2, "0");
-        const dateStr = `${year}-${mm}-${dd}`;
-        const info = dayMap[dateStr];
-        const isSelected = state.selectedDate === dateStr;
-
-        let tagText = "";
-        let pctText = "";
-        let pctColor = "text-slate-400";
-        let borderTint = "";
-
-        if (info) {
-          const buys = info.trades.filter(t => t.side === "buy");
-          const sells = info.trades.filter(t => t.side === "sell");
-          if (buys.length > 0 && sells.length > 0) {
-            tagText = "换仓调仓";
-          } else if (buys.length > 0) {
-            tagText = "开盘买入";
-          } else if (sells.length > 0) {
-            tagText = sells[0].reason ? `卖出·${String(sells[0].reason).slice(0, 4)}` : "平仓卖出";
-          } else if (positions.length > 0) {
-            tagText = `持仓(${positions.length}只)`;
-          } else {
-            tagText = "空仓观望";
-          }
-
-          pctText = fmtPct(info.dayPct);
-          if (info.dayPct > 0.01) {
-            pctColor = "text-rose-400";
-            borderTint = "border-rose-500/35";
-          } else if (info.dayPct < -0.01) {
-            pctColor = "text-emerald-400";
-            borderTint = "border-emerald-500/35";
-          }
-        }
-
-        const cell = document.createElement("button");
-        cell.type = "button";
-        cell.className = `cal-day rounded-lg p-2 text-left flex flex-col justify-between ${borderTint} ${isSelected ? "selected" : ""}`;
-        cell.innerHTML = `
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-mono font-semibold text-slate-200">${day}</span>
-            ${info && info.trades.length ? `<span class="rounded bg-sky-500/20 px-1 text-[10px] text-sky-300">${info.trades.length}笔</span>` : ""}
-          </div>
-          <div class="text-[11px] text-slate-300 truncate mt-1">${tagText}</div>
-          <div class="text-[11px] font-mono ${pctColor}">${pctText}</div>
-        `;
-        cell.addEventListener("click", () => {
-          state.selectedDate = dateStr;
-          renderCalendar();
-          renderSelectedDayDetail(dayMap);
-        });
-        grid.appendChild(cell);
-      }
-
-      if (!state.selectedDate) {
-        const dates = Object.keys(dayMap).sort();
-        state.selectedDate = dates.length ? dates[dates.length - 1] : `${year}-${String(month + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
-      }
-      renderSelectedDayDetail(dayMap);
-    }
-
-    function renderSelectedDayDetail(dayMap) {
-      const d = state.selectedDate;
-      document.getElementById("selectedDateLabel").textContent = d || "--";
-      const info = d ? dayMap[d] : null;
-
-      if (info && info.equity !== null) {
-        document.getElementById("selectedDateEquity").textContent = `当日总权益 ${fmtMoney(info.equity)}（日变动 ${fmtPct(info.dayPct)}）`;
-      } else {
-        document.getElementById("selectedDateEquity").textContent = "当日无净值记录";
-      }
-
-      const container = document.getElementById("selectedDateTrades");
-      const trades = (info && info.trades) || [];
-      if (!trades.length) {
-        container.innerHTML = `<div class="text-slate-500">该日暂无买卖交割记录</div>`;
-        return;
-      }
-
-      container.innerHTML = trades.map(t => {
-        const isBuy = t.side === "buy";
-        const sideBadge = isBuy
-          ? `<span class="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-300 font-medium">买入</span>`
-          : `<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300 font-medium">卖出</span>`;
-        const pnlHtml = !isBuy && t.pnl !== undefined
-          ? `<span class="font-mono ${Number(t.pnl) >= 0 ? "text-rose-400" : "text-emerald-400"}">盈亏 ${Number(t.pnl) >= 0 ? "+" : ""}${Number(t.pnl).toFixed(2)}</span>`
-          : "";
-        return `
-          <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950/60 border border-slate-800 px-3 py-2">
-            <div class="flex items-center gap-2">
-              ${sideBadge}
-              <span class="font-mono font-semibold text-white">${t.code}</span>
-              <span class="text-slate-200">${t.name || ""}</span>
-              <span class="font-mono text-slate-300">${t.shares}股 @ ${Number(t.price || t.sell_price || t.buy_price || 0).toFixed(2)}</span>
-            </div>
-            <div class="flex items-center gap-3 text-slate-400">
-              <span>${t.reason || ""}</span>
-              ${pnlHtml}
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderEquityChart(portfolio) {
-      const curve = (portfolio && portfolio.equity_curve) || [];
-      const labels = curve.map(p => p.date);
-      const eqData = curve.map(p => Number(p.equity || 100000));
-      const bmData = curve.map(p => Number(p.benchmark || 100000));
-
-      const ctx = document.getElementById("equityChart").getContext("2d");
-      if (state.chartInstance) {
-        state.chartInstance.destroy();
-      }
-      state.chartInstance = new Chart(ctx, {
-        type: "line",
-        data: {
-          labels,
-          datasets: [
-            {
-              label: "策略总资产",
-              data: eqData,
-              borderColor: "#38bdf8",
-              backgroundColor: "rgba(56, 189, 248, 0.12)",
-              borderWidth: 2,
-              tension: 0.25,
-              fill: true,
-            },
-            {
-              label: "沪深300基准",
-              data: bmData,
-              borderColor: "#f59e0b",
-              borderWidth: 1.5,
-              borderDash: [4, 4],
-              tension: 0.25,
-              fill: false,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { labels: { color: "#cbd5e1" } },
-          },
-          scales: {
-            x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(51,65,85,0.3)" } },
-            y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(51,65,85,0.3)" } },
-          },
-        },
-      });
-    }
-
-    function renderLists(plan, morning) {
-      const safeList = (morning && morning.safe_list) || [];
-      const rejected = (morning && morning.rejected) || [];
-      document.getElementById("safeCountBadge").textContent = `安全 ${safeList.length} · 剔除 ${rejected.length}`;
-
-      const safeEl = document.getElementById("safeListContainer");
-      if (!safeList.length) {
-        safeEl.innerHTML = `<div class="text-slate-500">暂无早盘安全名单</div>`;
-      } else {
-        safeEl.innerHTML = safeList.map(item => `
-          <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3 flex items-center justify-between gap-2">
-            <div>
-              <div class="font-semibold text-white">${item.code} ${item.name} <span class="ml-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">${item.strategy || "多策略"}</span></div>
-              <div class="text-slate-400 mt-0.5">${item.reason || ""}</div>
-            </div>
-            <div class="text-right font-mono shrink-0">
-              <div class="text-amber-300">评分 ${item.score ?? "--"}</div>
-              <div class="text-slate-300">开盘 ${item.open_pct !== undefined && item.open_pct !== null ? fmtPct(item.open_pct) : "--"}</div>
-            </div>
-          </div>
-        `).join("");
-      }
-
-      const cands = (plan && plan.candidates) || [];
-      document.getElementById("planCountBadge").textContent = `${cands.length} 只候选`;
-      const planEl = document.getElementById("planListContainer");
-      if (!cands.length) {
-        planEl.innerHTML = `<div class="text-slate-500">暂无盘后选股计划</div>`;
-      } else {
-        planEl.innerHTML = cands.map((c, idx) => {
-          const br = Array.isArray(c.buy_range) ? `${c.buy_range[0]}~${c.buy_range[1]}` : "--";
-          return `
-            <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3 flex items-center justify-between gap-2">
-              <div>
-                <div class="font-semibold text-white">#${idx + 1} ${c.code} ${c.name} <span class="ml-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] text-sky-300">${c.strategy || "多策略"}</span></div>
-                <div class="text-slate-400 mt-0.5">${c.reason || ""}</div>
-              </div>
-              <div class="text-right font-mono shrink-0">
-                <div class="text-white">现价 ${Number(c.price || 0).toFixed(2)} · ${c.score}分</div>
-                <div class="text-slate-400">区间 ${br} · 止损 ${Number(c.stop_loss || 0).toFixed(2)}</div>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
-    }
-
-    async function init() {
-      const [portfolio, plan, morning] = await Promise.all([
-        fetchJsonSafe("data/portfolio.json"),
-        fetchJsonSafe("data/plan.json"),
-        fetchJsonSafe("data/morning_check.json"),
-      ]);
-
-      state.portfolio = portfolio;
-      state.plan = plan;
-      state.morning = morning;
-
-      const curve = (portfolio && portfolio.equity_curve) || [];
-      if (curve.length > 0) {
-        const lastDate = curve[curve.length - 1].date;
-        const parts = String(lastDate).split("-");
-        if (parts.length === 3) {
-          state.viewYear = Number(parts[0]);
-          state.viewMonth = Number(parts[1]) - 1;
-          state.selectedDate = lastDate;
-        }
-      }
-
-      renderAnnouncementBanner(plan, morning);
-      renderAccountSummary(portfolio, plan);
-      renderCalendar();
-      renderEquityChart(portfolio);
-      renderLists(plan, morning);
-    }
-
-    document.getElementById("prevMonthBtn").addEventListener("click", () => {
-      state.viewMonth -= 1;
-      if (state.viewMonth < 0) {
-        state.viewMonth = 11;
-        state.viewYear -= 1;
-      }
-      renderCalendar();
-    });
-
-    document.getElementById("nextMonthBtn").addEventListener("click", () => {
-      state.viewMonth += 1;
-      if (state.viewMonth > 11) {
-        state.viewMonth = 0;
-        state.viewYear += 1;
-      }
-      renderCalendar();
-    });
-
-    init();
-  </script>
+  <script src="assets/dashboard.js"></script>
+  <script src="assets/market-live.js"></script>
 </body>
 </html>
