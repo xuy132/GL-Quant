@@ -51,12 +51,12 @@
           <span id="update-time" class="font-mono text-accent-blue">--</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-muted">大盘情绪</span>
+          <span class="text-muted">候选热度</span>
           <div class="relative w-28 h-2 rounded bg-surface-elevated overflow-hidden">
             <div class="temp-bar w-full h-full opacity-80"></div>
-            <div id="sentiment-marker" class="temp-marker" style="left: 55%"></div>
+            <div id="sentiment-marker" class="temp-marker" style="left: 50%"></div>
           </div>
-          <span id="sentiment-text" class="font-mono text-xs">中性</span>
+          <span id="sentiment-text" class="font-mono text-xs">待更新</span>
         </div>
         <div class="flex items-center gap-2">
           <span class="text-muted">模拟净值</span>
@@ -91,7 +91,7 @@
     <section class="card p-4 md:p-5">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-base font-semibold">10万资金模拟实盘曲线</h2>
-        <span class="text-xs text-muted">策略 vs 沪深300（示意）</span>
+        <span id="benchmark-label" class="text-xs text-muted">策略总资产 vs 沪深300基准</span>
       </div>
       <div class="h-64 md:h-72">
         <canvas id="equityChart"></canvas>
@@ -203,10 +203,9 @@
   </main>
 
   <script>
-    // ========== 工具 ==========
-    const fmt = (n, d = 2) => n == null ? '--' : Number(n).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const pct = (n) => n == null ? '--' : (n >= 0 ? '+' : '') + Number(n).toFixed(2) + '%';
-    const colorPnL = (n) => n > 0 ? 'text-accent-green' : n < 0 ? 'text-accent-red' : '';
+    const fmt = (n, d = 2) => n == null || Number.isNaN(Number(n)) ? '--' : Number(n).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const pct = (n) => n == null || Number.isNaN(Number(n)) ? '--' : (Number(n) >= 0 ? '+' : '') + Number(n).toFixed(2) + '%';
+    const colorPnL = (n) => Number(n) > 0 ? 'text-accent-green' : Number(n) < 0 ? 'text-accent-red' : '';
 
     async function loadJSON(path) {
       try {
@@ -219,7 +218,6 @@
       }
     }
 
-    // ========== 渲染 ==========
     function renderMorning(data) {
       const safeEl = document.getElementById('safe-list');
       const rejEl = document.getElementById('rejected-list');
@@ -228,9 +226,10 @@
         status.textContent = '无数据';
         status.className = 'badge bg-muted/20 text-muted';
         safeEl.innerHTML = '<p class="text-sm text-muted">暂无早盘数据</p>';
+        rejEl.innerHTML = '';
         return;
       }
-      status.textContent = data.status === 'ok' ? `安全 ${data.safe_count || 0} · 剔除 ${data.reject_count || 0}` : data.status;
+      status.textContent = data.status === 'ok' ? `安全 ${data.safe_count || 0} · 剔除 ${data.reject_count || 0}` : (data.status || '无状态');
       status.className = 'badge bg-accent-green/20 text-accent-green';
 
       const safe = data.safe_list || [];
@@ -274,17 +273,32 @@
     function renderPlan(data) {
       const el = document.getElementById('plan-list');
       const status = document.getElementById('plan-status');
+      const sentText = document.getElementById('sentiment-text');
+      const sentMarker = document.getElementById('sentiment-marker');
+
       if (!data) {
         status.textContent = '无数据';
         el.innerHTML = '<p class="text-sm text-muted">暂无选股计划</p>';
+        sentText.textContent = '无数据';
+        sentMarker.style.left = '50%';
         return;
       }
-      status.textContent = data.status === 'ok' ? `${(data.candidates || []).length} 只候选` : data.status;
+
       const list = data.candidates || [];
+      status.textContent = data.status === 'ok' ? `${list.length} 只候选` : (data.status || '无状态');
+
       if (!list.length) {
         el.innerHTML = '<p class="text-sm text-muted">今日无候选或非交易日</p>';
+        sentText.textContent = '观望';
+        sentMarker.style.left = '45%';
         return;
       }
+
+      const avgScore = list.reduce((acc, item) => acc + Number(item.score || 0), 0) / list.length;
+      const posPct = Math.max(15, Math.min(85, Math.round(avgScore)));
+      sentText.textContent = avgScore >= 55 ? '偏强' : (avgScore >= 40 ? '适中' : '谨慎');
+      sentMarker.style.left = posPct + '%';
+
       el.innerHTML = list.map((c, i) => `
         <div class="bg-surface-elevated rounded-lg p-3 border border-surface-border">
           <div class="flex justify-between items-start">
@@ -308,20 +322,23 @@
 
     function renderPortfolio(data) {
       if (!data) return;
+      const initCap = Number(data.init_capital || 100000);
       const equity = data.equity_curve?.length
-        ? data.equity_curve[data.equity_curve.length - 1].equity
-        : data.cash || 100000;
-      const ret = ((equity / (data.init_capital || 100000) - 1) * 100);
+        ? Number(data.equity_curve[data.equity_curve.length - 1].equity)
+        : Number(data.total_assets || data.cash || initCap);
+      const ret = ((equity / initCap - 1) * 100);
+
       document.getElementById('nav-value').textContent = '¥' + fmt(equity, 0);
       document.getElementById('nav-value').className = 'font-mono font-semibold ' + (ret >= 0 ? 'text-accent-green' : 'text-accent-red');
       document.getElementById('stat-return').textContent = pct(ret);
       document.getElementById('stat-return').className = 'text-2xl font-semibold font-mono ' + colorPnL(ret);
+
       const st = data.stats || {};
-      document.getElementById('stat-winrate').textContent = (st.win_rate != null ? st.win_rate + '%' : '--');
-      document.getElementById('stat-pf').textContent = st.profit_factor != null ? st.profit_factor : '--';
+      document.getElementById('stat-winrate').textContent = (st.win_rate != null ? Number(st.win_rate).toFixed(1) + '%' : '--');
+      const pfVal = st.profit_loss_ratio ?? st.profit_factor;
+      document.getElementById('stat-pf').textContent = pfVal != null ? Number(pfVal).toFixed(2) : '--';
       document.getElementById('stat-trades').textContent = `${st.total_trades || 0} / ${(data.positions || []).length}`;
 
-      // 持仓
       const pos = data.positions || [];
       const tbody = document.getElementById('pos-body');
       const empty = document.getElementById('pos-empty');
@@ -346,8 +363,7 @@
         `).join('');
       }
 
-      // 交割单（最近10笔）
-      const trades = (data.all_trades || data.closed_trades || []).slice().reverse().slice(0, 10);
+      const trades = (data.all_trades || data.trades || data.closed_trades || []).slice().reverse().slice(0, 10);
       const tradesEl = document.getElementById('trades');
       if (!trades.length) {
         tradesEl.innerHTML = '<p class="text-sm text-muted text-center py-4">暂无成交记录</p>';
@@ -357,7 +373,7 @@
           const side = isBuy ? '买入' : '卖出';
           const sideCls = isBuy ? 'text-accent-green' : 'text-accent-red';
           const price = t.price || t.sell_price || t.buy_price;
-          const pnl = t.pnl != null ? `<span class="${colorPnL(t.pnl)} font-mono">${fmt(t.pnl)}</span>` : '';
+          const pnl = t.pnl != null && !isBuy ? `<span class="${colorPnL(t.pnl)} font-mono">${fmt(t.pnl)}</span>` : '';
           return `
             <div class="flex items-center justify-between text-sm bg-surface-elevated/50 rounded-lg px-3 py-2">
               <div>
@@ -375,19 +391,23 @@
         }).join('');
       }
 
-      // 图表
-      renderChart(data);
+      renderChart(data, initCap);
     }
 
     let chartInstance = null;
-    function renderChart(data) {
+    function renderChart(data, initCap) {
       const curve = data.equity_curve || [];
       if (!curve.length) return;
-      const labels = curve.map(c => c.date.slice(5));
-      const equity = curve.map(c => c.equity);
-      // 简单生成一条示意基准（沪深300风格，实际可另存 index_curve）
-      const base = equity[0];
-      const benchmark = equity.map((_, i) => base * (1 + (Math.sin(i / 5) * 0.02 + i * 0.0015)));
+      const labels = curve.map(c => String(c.date || '').slice(5));
+      const equity = curve.map(c => Number(c.equity ?? initCap));
+      const hasRealBenchmark = curve.some(c => c.benchmark != null && !Number.isNaN(Number(c.benchmark)));
+      const benchmark = hasRealBenchmark
+        ? curve.map(c => Number(c.benchmark ?? initCap))
+        : curve.map(() => initCap);
+
+      document.getElementById('benchmark-label').textContent = hasRealBenchmark
+        ? '策略总资产 vs 沪深300真实基准'
+        : '策略总资产 vs 初始本金基准（待积累沪深300历史日）';
 
       const ctx = document.getElementById('equityChart');
       if (chartInstance) chartInstance.destroy();
@@ -403,11 +423,11 @@
               backgroundColor: 'rgba(64, 196, 255, 0.08)',
               fill: true,
               tension: 0.3,
-              pointRadius: 0,
+              pointRadius: 2,
               borderWidth: 2
             },
             {
-              label: '沪深300基准(示意)',
+              label: hasRealBenchmark ? '沪深300基准' : '初始本金基准',
               data: benchmark,
               borderColor: '#8b9bb4',
               borderDash: [4, 4],
@@ -446,7 +466,6 @@
       });
     }
 
-    // ========== 启动 ==========
     async function init() {
       const [plan, morning, portfolio] = await Promise.all([
         loadJSON('data/plan.json'),
@@ -461,20 +480,15 @@
       ].filter(Boolean);
       if (times.length) {
         const latest = times.sort().reverse()[0];
-        document.getElementById('update-time').textContent = latest.replace('T', ' ').slice(0, 19);
+        document.getElementById('update-time').textContent = String(latest).replace('T', ' ').slice(0, 19);
       }
 
       renderPlan(plan);
       renderMorning(morning);
       renderPortfolio(portfolio);
-
-      // 简易情绪（可后续接真实涨跌家数）
-      document.getElementById('sentiment-text').textContent = '偏多';
-      document.getElementById('sentiment-marker').style.left = '62%';
     }
 
     init();
-    // 每 5 分钟静默刷新一次（盘中）
     setInterval(init, 5 * 60 * 1000);
   </script>
 </body>

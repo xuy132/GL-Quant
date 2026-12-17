@@ -1,6 +1,167 @@
 {
-  "generated_at": "2026-12-17T10:48:00.265372+08:00",
-  "candidates": [],
-  "status": "error",
-  "error": "无法获取股票列表"
+  "generated_at": "2026-12-17T12:15:11.468362+08:00",
+  "trade_date": "2026-12-17",
+  "next_focus_date": "2026-12-18",
+  "capital": 100000.0,
+  "max_single_position_pct": 0.3,
+  "data_source": "sina_fallback",
+  "candidates": [
+    {
+      "code": "002467",
+      "name": "二六三",
+      "price": 7.45,
+      "score": 100.0,
+      "reason": "均线多头 + 量价突破 + 量比2.87 + 5日涨33.53%",
+      "buy_range": [
+        7.34,
+        7.56
+      ],
+      "stop_loss": 7.08,
+      "suggest_position_pct": 0.258,
+      "vol_ratio": 2.87,
+      "ret_5d": 33.53,
+      "avg_amount_5": 20.59,
+      "factors": {
+        "ma5": 5.91,
+        "ma10": 5.21,
+        "ma20": 4.63,
+        "vol_ratio": 2.87,
+        "ret_5d": 33.53,
+        "breakout": 1.0,
+        "bullish": 1.0,
+        "avg_amount_5": 2059482671.8,
+        "money_flow_proxy": 701917526.96,
+        "score": 100.0,
+        "last_close": 6.77,
+        "last_high": 6.77,
+        "last_low": 5.58
+      }
+    },
+    {
+      "code": "603662",
+      "name": "柯力传感",
+      "price": 64.84,
+      "score": 97.1,
+      "reason": "均线多头 + 量价突破 + 量比1.53 + 5日涨18.68%",
+      "buy_range": [
+        63.87,
+        65.81
+      ],
+      "stop_loss": 61.6,
+      "suggest_position_pct": 0.255,
+      "vol_ratio": 1.53,
+      "ret_5d": 18.68,
+      "avg_amount_5": 14.41,
+      "factors": {
+        "ma5": 62.35,
+        "ma10": 57.76,
+        "ma20": 54.72,
+        "vol_ratio": 1.53,
+        "ret_5d": 18.68,
+        "breakout": 1.0,
+        "bullish": 1.0,
+        "avg_amount_5": 1441295755.8,
+        "money_flow_proxy": 284296056.38,
+        "score": 97.1,
+        "last_close": 64.99,
+        "last_high": 66.32,
+        "last_low": 61.39
+      }
+    },
+    {
+      "code": "603119",
+      "name": "浙江荣泰",
+      "price": 69.08,
+      "score": 96.9,
+      "reason": "均线多头 + 量价突破 + 量比1.46 + 5日涨21.42%",
+      "buy_range": [
+        68.04,
+        70.12
+      ],
+      "stop_loss": 65.63,
+      "suggest_position_pct": 0.254,
+      "vol_ratio": 1.46,
+      "ret_5d": 21.42,
+      "avg_amount_5": 17.66,
+      "factors": {
+        "ma5": 57.82,
+        "ma10": 56.08,
+        "ma20": 54.47,
+        "vol_ratio": 1.46,
+        "ret_5d": 21.42,
+        "breakout": 1.0,
+        "bullish": 1.0,
+        "avg_amount_5": 1765976056.0,
+        "money_flow_proxy": 507483838.4,
+        "score": 96.9,
+        "last_close": 66.72,
+        "last_high": 67.77,
+        "last_low": 61.88
+      }
+    },
+    {
+      "code": "002472",
+      "name": "双环传动",
+      "price": 50.03,
+      "score": 94.5,
+      "reason": "均线多头 + 量价突破 + 5日涨18.98%",
+      "buy_range": [
+        49.28,
+        50.78
+      ],
+      "stop_loss": 47.53,
+      "suggest_position_pct": 0.251,
+      "vol_ratio": 1.3,
+      "ret_5d": 18.98,
+      "avg_amount_5": 20.0,
+      "factors": {
+        "ma5": 44.5,
+        "ma10": 42.58,
+        "ma20": 40.52,
+        "vol_ratio": 1.3,
+        "ret_5d": 18.98,
+        "breakout": 1.0,
+        "bullish": 1.0,
+        "avg_amount_5": 2000218155.4,
+        "money_flow_proxy": 546763011.79,
+        "score": 94.5,
+        "last_close": 49.78,
+        "last_high": 49.78,
+        "last_low": 46.16
+      }
+    },
+    {
+      "code": "002031",
+      "name": "巨轮智能",
+      "price": 5.18,
+      "score": 91.3,
+      "reason": "均线多头 + 量价突破 + 量比1.6 + 5日涨12.83%",
+      "buy_range": [
+        5.1,
+        5.26
+      ],
+      "stop_loss": 4.92,
+      "suggest_position_pct": 0.248,
+      "vol_ratio": 1.6,
+      "ret_5d": 12.83,
+      "avg_amount_5": 7.54,
+      "factors": {
+        "ma5": 4.82,
+        "ma10": 4.71,
+        "ma20": 4.64,
+        "vol_ratio": 1.6,
+        "ret_5d": 12.83,
+        "breakout": 1.0,
+        "bullish": 1.0,
+        "avg_amount_5": 754160300.8,
+        "money_flow_proxy": 146786453.29,
+        "score": 91.3,
+        "last_close": 5.19,
+        "last_high": 5.6,
+        "last_low": 5.18
+      }
+    }
+  ],
+  "market_note": "数据源 sina_fallback（akshare），仅供学习研究，不构成投资建议",
+  "status": "ok"
 }

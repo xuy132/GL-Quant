@@ -1,1 +1,165 @@
-
+{
+  "updated_at": "2026-12-17T12:15:35.024959+08:00",
+  "initial_capital": 100000.0,
+  "cash": 370.08,
+  "total_assets": 104580.08,
+  "total_return_pct": 4.58,
+  "max_drawdown_pct": 0.0,
+  "stats": {
+    "total_trades": 0,
+    "win_trades": 0,
+    "loss_trades": 0,
+    "open_positions": 3,
+    "total_pnl": 0.0,
+    "win_rate": 0.0,
+    "profit_loss_ratio": 0.0,
+    "profit_factor": 0.0,
+    "avg_win": 0.0,
+    "avg_loss": 0.0
+  },
+  "positions": [
+    {
+      "code": "002467",
+      "name": "二六三",
+      "shares": 5000,
+      "buy_price": 6.9,
+      "stop_loss": 6.55,
+      "entry_date": "2026-12-17",
+      "entry_fee": 6.9,
+      "high_since_entry": 7.45,
+      "last_price": 7.45,
+      "market_value": 37250.0,
+      "unrealized_pnl": 2750.0,
+      "unrealized_pct": 7.97,
+      "score": 100.0,
+      "reason": "均线多头 + 量价突破 + 量比2.87 + 5日涨33.53%"
+    },
+    {
+      "code": "603662",
+      "name": "柯力传感",
+      "shares": 500,
+      "buy_price": 63.5,
+      "stop_loss": 61.6,
+      "entry_date": "2026-12-17",
+      "entry_fee": 6.35,
+      "high_since_entry": 66.58,
+      "last_price": 64.84,
+      "market_value": 32420.0,
+      "unrealized_pnl": 670.0,
+      "unrealized_pct": 2.11,
+      "score": 97.1,
+      "reason": "均线多头 + 量价突破 + 量比1.53 + 5日涨18.68%"
+    },
+    {
+      "code": "603119",
+      "name": "浙江荣泰",
+      "shares": 500,
+      "buy_price": 66.72,
+      "stop_loss": 65.63,
+      "entry_date": "2026-12-17",
+      "entry_fee": 6.67,
+      "high_since_entry": 70.5,
+      "last_price": 69.08,
+      "market_value": 34540.0,
+      "unrealized_pnl": 1180.0,
+      "unrealized_pct": 3.54,
+      "score": 96.9,
+      "reason": "均线多头 + 量价突破 + 量比1.46 + 5日涨21.42%"
+    }
+  ],
+  "trades": [
+    {
+      "code": "002467",
+      "name": "二六三",
+      "side": "buy",
+      "shares": 5000,
+      "price": 6.9,
+      "date": "2026-12-17",
+      "fee": 6.9,
+      "cost": 34506.9,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓(均线多头 + 量价突破 + 量比2.87 + 5日涨33.53%)"
+    },
+    {
+      "code": "603662",
+      "name": "柯力传感",
+      "side": "buy",
+      "shares": 500,
+      "price": 63.5,
+      "date": "2026-12-17",
+      "fee": 6.35,
+      "cost": 31756.35,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓(均线多头 + 量价突破 + 量比1.53 + 5日涨18.68%)"
+    },
+    {
+      "code": "603119",
+      "name": "浙江荣泰",
+      "side": "buy",
+      "shares": 500,
+      "price": 66.72,
+      "date": "2026-12-17",
+      "fee": 6.67,
+      "cost": 33366.67,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓(均线多头 + 量价突破 + 量比1.46 + 5日涨21.42%)"
+    }
+  ],
+  "equity_curve": [
+    {
+      "date": "2026-12-17",
+      "equity": 104580.08,
+      "benchmark": 100000.0,
+      "cash": 370.08,
+      "market_value": 104210.0
+    }
+  ],
+  "last_trade_date": "2026-12-17",
+  "closed_trades": [],
+  "all_trades": [
+    {
+      "code": "002467",
+      "name": "二六三",
+      "side": "buy",
+      "shares": 5000,
+      "price": 6.9,
+      "date": "2026-12-17",
+      "fee": 6.9,
+      "cost": 34506.9,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓(均线多头 + 量价突破 + 量比2.87 + 5日涨33.53%)"
+    },
+    {
+      "code": "603662",
+      "name": "柯力传感",
+      "side": "buy",
+      "shares": 500,
+      "price": 63.5,
+      "date": "2026-12-17",
+      "fee": 6.35,
+      "cost": 31756.35,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓(均线多头 + 量价突破 + 量比1.53 + 5日涨18.68%)"
+    },
+    {
+      "code": "603119",
+      "name": "浙江荣泰",
+      "side": "buy",
+      "shares": 500,
+      "price": 66.72,
+      "date": "2026-12-17",
+      "fee": 6.67,
+      "cost": 33366.67,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓(均线多头 + 量价突破 + 量比1.46 + 5日涨21.42%)"
+    }
+  ],
+  "init_capital": 100000.0,
+  "_hs300_base": 3995.203
+}
