@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>观澜量化 · A股自动化选股与早盘排雷看板</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            surface: { DEFAULT: '#0b0f14', card: '#12181f', elevated: '#1a222d', border: '#243040' },
+            accent: { green: '#00c853', red: '#ff5252', blue: '#40c4ff', amber: '#ffab40', purple: '#b388ff' },
+            muted: '#8b9bb4'
+          },
+          fontFamily: { mono: ['JetBrains Mono', 'SF Mono', 'Menlo', 'monospace'], sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    body { background: #0b0f14; color: #e8eef7; font-family: Inter, system-ui, sans-serif; }
+    .card { background: #12181f; border: 1px solid #243040; border-radius: 12px; }
+    .glow-green { box-shadow: 0 0 20px rgba(0, 200, 83, 0.15); }
+    .glow-red { box-shadow: 0 0 20px rgba(255, 82, 82, 0.12); }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .scroll-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #243040; border-radius: 3px; }
+    .temp-bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ff5252, #ffab40, #00c853); }
+    .temp-marker { width: 3px; height: 14px; background: #fff; border-radius: 2px; position: absolute; top: -3px; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <!-- 顶部状态栏 -->
+  <header class="sticky top-0 z-50 border-b border-surface-border bg-surface/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-accent-blue to-accent-purple flex items-center justify-center font-bold text-sm">观</div>
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight">观澜量化 · 早盘排雷看板</h1>
+          <p class="text-xs text-muted">10万级资金 · 高胜率稳健复利 · 零成本自动化</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-4 text-sm">
+        <div class="flex items-center gap-2">
+          <span class="text-muted">数据更新</span>
+          <span id="update-time" class="font-mono text-accent-blue">--</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-muted">大盘情绪</span>
+          <div class="relative w-28 h-2 rounded bg-surface-elevated overflow-hidden">
+            <div class="temp-bar w-full h-full opacity-80"></div>
+            <div id="sentiment-marker" class="temp-marker" style="left: 55%"></div>
+          </div>
+          <span id="sentiment-text" class="font-mono text-xs">中性</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-muted">模拟净值</span>
+          <span id="nav-value" class="font-mono font-semibold text-accent-green">¥100,000</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- 核心绩效仪表盘 -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="card p-4">
+        <p class="text-xs text-muted mb-1">总收益率</p>
+        <p id="stat-return" class="text-2xl font-semibold font-mono text-accent-green">--</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs text-muted mb-1">胜率</p>
+        <p id="stat-winrate" class="text-2xl font-semibold font-mono">--</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs text-muted mb-1">盈亏比</p>
+        <p id="stat-pf" class="text-2xl font-semibold font-mono text-accent-blue">--</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs text-muted mb-1">总交易 / 持仓</p>
+        <p id="stat-trades" class="text-2xl font-semibold font-mono">--</p>
+      </div>
+    </section>
+
+    <!-- 净值曲线 -->
+    <section class="card p-4 md:p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold">10万资金模拟实盘曲线</h2>
+        <span class="text-xs text-muted">策略 vs 沪深300（示意）</span>
+      </div>
+      <div class="h-64 md:h-72">
+        <canvas id="equityChart"></canvas>
+      </div>
+    </section>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+      <!-- 早盘排雷结果 -->
+      <section class="card p-4 md:p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-semibold flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-accent-green animate-pulse"></span>
+              早盘排雷结果
+            </h2>
+            <p class="text-xs text-muted mt-0.5">北京时间 09:26 更新 · 竞价结束后安全名单</p>
+          </div>
+          <span id="morning-status" class="badge bg-accent-green/20 text-accent-green">加载中</span>
+        </div>
+        <div id="safe-list" class="space-y-3 mb-4"></div>
+        <div id="rejected-list" class="space-y-2"></div>
+      </section>
+
+      <!-- 盘后选股计划 -->
+      <section class="card p-4 md:p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-semibold flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-accent-blue"></span>
+              盘后选股计划
+            </h2>
+            <p class="text-xs text-muted mt-0.5">北京时间 16:00 生成 · 次日重点关注 3~5 只</p>
+          </div>
+          <span id="plan-status" class="badge bg-accent-blue/20 text-accent-blue">加载中</span>
+        </div>
+        <div id="plan-list" class="space-y-3"></div>
+      </section>
+    </div>
+
+    <!-- 当前持仓 + 交割单 -->
+    <div class="grid lg:grid-cols-2 gap-6">
+      <section class="card p-4 md:p-5">
+        <h2 class="text-base font-semibold mb-4">当前持仓明细</h2>
+        <div id="positions" class="overflow-x-auto scroll-thin">
+          <table class="w-full text-sm">
+            <thead class="text-muted text-xs border-b border-surface-border">
+              <tr>
+                <th class="text-left py-2 pr-2">代码/名称</th>
+                <th class="text-right py-2">数量</th>
+                <th class="text-right py-2">成本</th>
+                <th class="text-right py-2">现价</th>
+                <th class="text-right py-2">浮盈</th>
+              </tr>
+            </thead>
+            <tbody id="pos-body"></tbody>
+          </table>
+        </div>
+        <p id="pos-empty" class="text-sm text-muted py-6 text-center hidden">暂无持仓</p>
+      </section>
+
+      <section class="card p-4 md:p-5">
+        <h2 class="text-base font-semibold mb-4">最近模拟交割单</h2>
+        <div id="trades" class="space-y-2 max-h-72 overflow-y-auto scroll-thin"></div>
+      </section>
+    </div>
+
+    <!-- 风控纪律看板 -->
+    <section class="card p-4 md:p-5">
+      <h2 class="text-base font-semibold mb-3">风控纪律看板（不可突破红线）</h2>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+        <div class="bg-surface-elevated rounded-lg p-3 border border-surface-border">
+          <p class="text-muted text-xs mb-1">单票最大仓位</p>
+          <p class="font-mono font-semibold text-accent-amber">≤ 35%</p>
+        </div>
+        <div class="bg-surface-elevated rounded-lg p-3 border border-surface-border">
+          <p class="text-muted text-xs mb-1">最多同时持仓</p>
+          <p class="font-mono font-semibold">3 只</p>
+        </div>
+        <div class="bg-surface-elevated rounded-lg p-3 border border-surface-border">
+          <p class="text-muted text-xs mb-1">单笔最大亏损</p>
+          <p class="font-mono font-semibold text-accent-red">≤ 总资金 2%</p>
+        </div>
+        <div class="bg-surface-elevated rounded-lg p-3 border border-surface-border">
+          <p class="text-muted text-xs mb-1">硬止损 / 移动止盈</p>
+          <p class="font-mono font-semibold">-5% / +8%后回撤3%</p>
+        </div>
+        <div class="bg-surface-elevated rounded-lg p-3 border border-surface-border">
+          <p class="text-muted text-xs mb-1">时间止损</p>
+          <p class="font-mono font-semibold">满3日且收益&lt;2%平仓</p>
+        </div>
+        <div class="bg-surface-elevated rounded-lg p-3 border border-surface-border">
+          <p class="text-muted text-xs mb-1">流动性过滤</p>
+          <p class="font-mono font-semibold">日均成交额 ≥ 8000万</p>
+        </div>
+        <div class="bg-surface-elevated rounded-lg p-3 border border-surface-border">
+          <p class="text-muted text-xs mb-1">竞价排雷</p>
+          <p class="font-mono font-semibold">低开&lt;-3% 或 高开&gt;7%剔除</p>
+        </div>
+        <div class="bg-surface-elevated rounded-lg p-3 border border-surface-border">
+          <p class="text-muted text-xs mb-1">资金定位</p>
+          <p class="font-mono font-semibold text-accent-green">10万级 · 赢多亏少</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-muted py-6">
+      观澜量化 · 数据来源 akshare · 仅供学习研究，不构成任何投资建议 · GitHub Actions 自动更新
+    </footer>
+  </main>
+
+  <script>
+    // ========== 工具 ==========
+    const fmt = (n, d = 2) => n == null ? '--' : Number(n).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const pct = (n) => n == null ? '--' : (n >= 0 ? '+' : '') + Number(n).toFixed(2) + '%';
+    const colorPnL = (n) => n > 0 ? 'text-accent-green' : n < 0 ? 'text-accent-red' : '';
+
+    async function loadJSON(path) {
+      try {
+        const res = await fetch(path + '?t=' + Date.now());
+        if (!res.ok) throw new Error(res.status);
+        return await res.json();
+      } catch (e) {
+        console.warn('load failed', path, e);
+        return null;
+      }
+    }
+
+    // ========== 渲染 ==========
+    function renderMorning(data) {
+      const safeEl = document.getElementById('safe-list');
+      const rejEl = document.getElementById('rejected-list');
+      const status = document.getElementById('morning-status');
+      if (!data) {
+        status.textContent = '无数据';
+        status.className = 'badge bg-muted/20 text-muted';
+        safeEl.innerHTML = '<p class="text-sm text-muted">暂无早盘数据</p>';
+        return;
+      }
+      status.textContent = data.status === 'ok' ? `安全 ${data.safe_count || 0} · 剔除 ${data.reject_count || 0}` : data.status;
+      status.className = 'badge bg-accent-green/20 text-accent-green';
+
+      const safe = data.safe_list || [];
+      if (safe.length === 0) {
+        safeEl.innerHTML = '<p class="text-sm text-muted">今日无通过排雷的标的</p>';
+      } else {
+        safeEl.innerHTML = safe.map(s => `
+          <div class="bg-surface-elevated rounded-lg p-3 border border-accent-green/30 glow-green">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="font-mono font-semibold text-accent-green">${s.code}</span>
+                <span class="ml-2">${s.name || ''}</span>
+                <span class="badge ml-2 bg-accent-green/20 text-accent-green">SAFE</span>
+              </div>
+              <span class="font-mono text-sm">评分 ${s.score ?? '--'}</span>
+            </div>
+            <p class="text-xs text-muted mt-1">${s.reason || ''}</p>
+            <div class="grid grid-cols-3 gap-2 mt-2 text-xs">
+              <div>开盘 <span class="font-mono ${colorPnL(s.open_pct)}">${pct(s.open_pct)}</span></div>
+              <div>建议仓位 <span class="font-mono">${((s.suggest_position_pct || 0) * 100).toFixed(0)}%</span></div>
+              <div>止损 <span class="font-mono text-accent-red">${fmt(s.stop_loss)}</span></div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const rejected = data.rejected || [];
+      if (rejected.length) {
+        rejEl.innerHTML = '<p class="text-xs text-muted mb-2">排雷剔除</p>' + rejected.map(r => `
+          <div class="bg-surface-elevated/60 rounded-lg p-2.5 border border-accent-red/20 text-sm">
+            <span class="font-mono text-accent-red">${r.code}</span>
+            <span class="ml-1">${r.name || ''}</span>
+            <span class="text-xs text-muted ml-2">${(r.reject_reasons || []).join('；')}</span>
+          </div>
+        `).join('');
+      } else {
+        rejEl.innerHTML = '';
+      }
+    }
+
+    function renderPlan(data) {
+      const el = document.getElementById('plan-list');
+      const status = document.getElementById('plan-status');
+      if (!data) {
+        status.textContent = '无数据';
+        el.innerHTML = '<p class="text-sm text-muted">暂无选股计划</p>';
+        return;
+      }
+      status.textContent = data.status === 'ok' ? `${(data.candidates || []).length} 只候选` : data.status;
+      const list = data.candidates || [];
+      if (!list.length) {
+        el.innerHTML = '<p class="text-sm text-muted">今日无候选或非交易日</p>';
+        return;
+      }
+      el.innerHTML = list.map((c, i) => `
+        <div class="bg-surface-elevated rounded-lg p-3 border border-surface-border">
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="text-muted text-xs mr-1">#${i + 1}</span>
+              <span class="font-mono font-semibold text-accent-blue">${c.code}</span>
+              <span class="ml-2">${c.name || ''}</span>
+            </div>
+            <span class="font-mono text-sm">评分 ${c.score ?? '--'}</span>
+          </div>
+          <p class="text-xs text-muted mt-1">${c.reason || ''}</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2 text-xs">
+            <div>现价 <span class="font-mono">${fmt(c.price)}</span></div>
+            <div>买入区间 <span class="font-mono">${fmt(c.buy_range?.[0])}~${fmt(c.buy_range?.[1])}</span></div>
+            <div>硬止损 <span class="font-mono text-accent-red">${fmt(c.stop_loss)}</span></div>
+            <div>建议仓位 <span class="font-mono text-accent-amber">${((c.suggest_position_pct || 0) * 100).toFixed(0)}%</span></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPortfolio(data) {
+      if (!data) return;
+      const equity = data.equity_curve?.length
+        ? data.equity_curve[data.equity_curve.length - 1].equity
+        : data.cash || 100000;
+      const ret = ((equity / (data.init_capital || 100000) - 1) * 100);
+      document.getElementById('nav-value').textContent = '¥' + fmt(equity, 0);
+      document.getElementById('nav-value').className = 'font-mono font-semibold ' + (ret >= 0 ? 'text-accent-green' : 'text-accent-red');
+      document.getElementById('stat-return').textContent = pct(ret);
+      document.getElementById('stat-return').className = 'text-2xl font-semibold font-mono ' + colorPnL(ret);
+      const st = data.stats || {};
+      document.getElementById('stat-winrate').textContent = (st.win_rate != null ? st.win_rate + '%' : '--');
+      document.getElementById('stat-pf').textContent = st.profit_factor != null ? st.profit_factor : '--';
+      document.getElementById('stat-trades').textContent = `${st.total_trades || 0} / ${(data.positions || []).length}`;
+
+      // 持仓
+      const pos = data.positions || [];
+      const tbody = document.getElementById('pos-body');
+      const empty = document.getElementById('pos-empty');
+      if (!pos.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        tbody.innerHTML = pos.map(p => `
+          <tr class="border-b border-surface-border/50">
+            <td class="py-2.5 pr-2">
+              <div class="font-mono text-accent-blue">${p.code}</div>
+              <div class="text-xs text-muted">${p.name || ''}</div>
+            </td>
+            <td class="text-right font-mono">${p.shares}</td>
+            <td class="text-right font-mono">${fmt(p.buy_price)}</td>
+            <td class="text-right font-mono">${fmt(p.last_price)}</td>
+            <td class="text-right font-mono ${colorPnL(p.unrealized_pnl)}">
+              ${fmt(p.unrealized_pnl)}<br><span class="text-xs">${pct(p.unrealized_pct)}</span>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // 交割单（最近10笔）
+      const trades = (data.all_trades || data.closed_trades || []).slice().reverse().slice(0, 10);
+      const tradesEl = document.getElementById('trades');
+      if (!trades.length) {
+        tradesEl.innerHTML = '<p class="text-sm text-muted text-center py-4">暂无成交记录</p>';
+      } else {
+        tradesEl.innerHTML = trades.map(t => {
+          const isBuy = t.side === 'buy' || (!t.side && t.buy_price && !t.sell_price);
+          const side = isBuy ? '买入' : '卖出';
+          const sideCls = isBuy ? 'text-accent-green' : 'text-accent-red';
+          const price = t.price || t.sell_price || t.buy_price;
+          const pnl = t.pnl != null ? `<span class="${colorPnL(t.pnl)} font-mono">${fmt(t.pnl)}</span>` : '';
+          return `
+            <div class="flex items-center justify-between text-sm bg-surface-elevated/50 rounded-lg px-3 py-2">
+              <div>
+                <span class="font-mono ${sideCls}">${side}</span>
+                <span class="font-mono ml-2">${t.code}</span>
+                <span class="text-muted text-xs ml-1">${t.name || ''}</span>
+                <div class="text-xs text-muted">${t.date || t.exit_date || t.entry_date || ''} ${t.reason ? '· ' + t.reason : ''}</div>
+              </div>
+              <div class="text-right">
+                <div class="font-mono">${t.shares || ''}股 @ ${fmt(price)}</div>
+                ${pnl}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 图表
+      renderChart(data);
+    }
+
+    let chartInstance = null;
+    function renderChart(data) {
+      const curve = data.equity_curve || [];
+      if (!curve.length) return;
+      const labels = curve.map(c => c.date.slice(5));
+      const equity = curve.map(c => c.equity);
+      // 简单生成一条示意基准（沪深300风格，实际可另存 index_curve）
+      const base = equity[0];
+      const benchmark = equity.map((_, i) => base * (1 + (Math.sin(i / 5) * 0.02 + i * 0.0015)));
+
+      const ctx = document.getElementById('equityChart');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '策略总资产',
+              data: equity,
+              borderColor: '#40c4ff',
+              backgroundColor: 'rgba(64, 196, 255, 0.08)',
+              fill: true,
+              tension: 0.3,
+              pointRadius: 0,
+              borderWidth: 2
+            },
+            {
+              label: '沪深300基准(示意)',
+              data: benchmark,
+              borderColor: '#8b9bb4',
+              borderDash: [4, 4],
+              fill: false,
+              tension: 0.3,
+              pointRadius: 0,
+              borderWidth: 1.5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#8b9bb4', boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              backgroundColor: '#1a222d',
+              titleColor: '#e8eef7',
+              bodyColor: '#e8eef7',
+              borderColor: '#243040',
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#8b9bb4', maxTicksLimit: 8, font: { size: 10 } },
+              grid: { color: 'rgba(36, 48, 64, 0.5)' }
+            },
+            y: {
+              ticks: { color: '#8b9bb4', font: { size: 10 }, callback: v => (v / 1000).toFixed(0) + 'k' },
+              grid: { color: 'rgba(36, 48, 64, 0.5)' }
+            }
+          }
+        }
+      });
+    }
+
+    // ========== 启动 ==========
+    async function init() {
+      const [plan, morning, portfolio] = await Promise.all([
+        loadJSON('data/plan.json'),
+        loadJSON('data/morning_check.json'),
+        loadJSON('data/portfolio.json')
+      ]);
+
+      const times = [
+        plan?.generated_at,
+        morning?.generated_at,
+        portfolio?.updated_at
+      ].filter(Boolean);
+      if (times.length) {
+        const latest = times.sort().reverse()[0];
+        document.getElementById('update-time').textContent = latest.replace('T', ' ').slice(0, 19);
+      }
+
+      renderPlan(plan);
+      renderMorning(morning);
+      renderPortfolio(portfolio);
+
+      // 简易情绪（可后续接真实涨跌家数）
+      document.getElementById('sentiment-text').textContent = '偏多';
+      document.getElementById('sentiment-marker').style.left = '62%';
+    }
+
+    init();
+    // 每 5 分钟静默刷新一次（盘中）
+    setInterval(init, 5 * 60 * 1000);
+  </script>
+</body>
+</html>

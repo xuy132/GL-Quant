@@ -1,0 +1,127 @@
+{
+  "init_capital": 100000.0,
+  "cash": 62450.0,
+  "positions": [
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "shares": 100,
+      "buy_price": 1650.0,
+      "stop_loss": 1567.5,
+      "entry_date": "2026-12-15",
+      "entry_fee": 33.0,
+      "high_since_entry": 1710.0,
+      "last_price": 1698.0,
+      "market_value": 169800.0,
+      "unrealized_pnl": 4800.0,
+      "unrealized_pct": 2.91,
+      "score": 70.0,
+      "reason": "均线多头"
+    }
+  ],
+  "closed_trades": [
+    {
+      "code": "000858",
+      "name": "五粮液",
+      "side": "sell",
+      "shares": 200,
+      "buy_price": 145.0,
+      "sell_price": 158.5,
+      "entry_date": "2026-12-08",
+      "exit_date": "2026-12-12",
+      "pnl": 2640.0,
+      "pnl_pct": 9.31,
+      "reason": "移动止盈",
+      "fee": 16.0
+    },
+    {
+      "code": "601012",
+      "name": "隆基绿能",
+      "side": "sell",
+      "shares": 500,
+      "buy_price": 18.2,
+      "sell_price": 17.3,
+      "entry_date": "2026-12-05",
+      "exit_date": "2026-12-09",
+      "pnl": -465.0,
+      "pnl_pct": -4.95,
+      "reason": "硬止损",
+      "fee": 9.0
+    }
+  ],
+  "all_trades": [
+    {
+      "code": "000858",
+      "name": "五粮液",
+      "side": "buy",
+      "shares": 200,
+      "price": 145.0,
+      "date": "2026-12-08",
+      "fee": 5.8,
+      "cost": 29005.8
+    },
+    {
+      "code": "000858",
+      "name": "五粮液",
+      "side": "sell",
+      "shares": 200,
+      "price": 158.5,
+      "date": "2026-12-12",
+      "fee": 16.0
+    },
+    {
+      "code": "601012",
+      "name": "隆基绿能",
+      "side": "buy",
+      "shares": 500,
+      "price": 18.2,
+      "date": "2026-12-05",
+      "fee": 1.82,
+      "cost": 9101.82
+    },
+    {
+      "code": "601012",
+      "name": "隆基绿能",
+      "side": "sell",
+      "shares": 500,
+      "price": 17.3,
+      "date": "2026-12-09",
+      "fee": 9.0
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "side": "buy",
+      "shares": 100,
+      "price": 1650.0,
+      "date": "2026-12-15",
+      "fee": 33.0,
+      "cost": 165033.0
+    }
+  ],
+  "equity_curve": [
+    {"date": "2026-11-01", "equity": 100000, "cash": 100000, "market_value": 0},
+    {"date": "2026-11-05", "equity": 100850, "cash": 72000, "market_value": 28850},
+    {"date": "2026-11-12", "equity": 101200, "cash": 65000, "market_value": 36200},
+    {"date": "2026-11-19", "equity": 99500, "cash": 80000, "market_value": 19500},
+    {"date": "2026-11-26", "equity": 102300, "cash": 55000, "market_value": 47300},
+    {"date": "2026-12-03", "equity": 103100, "cash": 48000, "market_value": 55100},
+    {"date": "2026-12-08", "equity": 101800, "cash": 42000, "market_value": 59800},
+    {"date": "2026-12-12", "equity": 104440, "cash": 70440, "market_value": 34000},
+    {"date": "2026-12-15", "equity": 103250, "cash": 62450, "market_value": 40800},
+    {"date": "2026-12-16", "equity": 105250, "cash": 62450, "market_value": 42800}
+  ],
+  "stats": {
+    "total_trades": 2,
+    "win_trades": 1,
+    "loss_trades": 1,
+    "total_pnl": 2175.0,
+    "win_rate": 50.0,
+    "profit_factor": 5.68,
+    "avg_win": 2640.0,
+    "avg_loss": 465.0
+  },
+  "updated_at": "2026-12-16T15:05:00+08:00",
+  "last_trade_date": "2026-12-16",
+  "version": "1.0"
+}
