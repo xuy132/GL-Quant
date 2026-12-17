@@ -171,24 +171,25 @@
       "flex-wrap:wrap",
       "align-items:center",
       "justify-content:space-between",
-      "gap:10px",
-      "padding:10px 14px",
-      "margin:10px 0",
-      "border-radius:10px",
-      "background:rgba(15,23,42,0.85)",
-      "border:1px solid rgba(148,163,184,0.2)",
-      "color:#e2e8f0",
+      "gap:12px",
+      "padding:12px 16px",
+      "margin:0",
+      "border-radius:16px",
+      "background:rgba(14,18,28,0.82)",
+      "border:1px solid rgba(255,255,255,0.06)",
+      "color:#e8eef8",
       "font-size:13px",
+      "backdrop-filter:blur(16px)",
     ].join(";");
 
     bar.innerHTML = `
-      <div id="gl-index-cards" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;"></div>
-      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#94a3b8;">
+      <div id="gl-index-cards" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;"></div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#8b9bb4;">
         <span id="gl-index-status">准备同步指数...</span>
-        <button type="button" id="gl-index-interval-btn" style="padding:2px 8px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);background:rgba(30,41,59,0.9);color:#cbd5e1;cursor:pointer;">
+        <button type="button" id="gl-index-interval-btn" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03);color:#c5d0e0;cursor:pointer;">
           刷新: ${CONFIG.indexRefreshMs / 1000}s
         </button>
-        <button type="button" id="gl-index-refresh-now" style="padding:2px 8px;border-radius:6px;border:1px solid rgba(56,189,248,0.4);background:rgba(14,116,144,0.25);color:#7dd3fc;cursor:pointer;">
+        <button type="button" id="gl-index-refresh-now" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(94,177,255,0.35);background:rgba(94,177,255,0.1);color:#5eb1ff;cursor:pointer;">
           立即刷新
         </button>
       </div>

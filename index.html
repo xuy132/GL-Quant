@@ -2,187 +2,276 @@
 <html lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>观澜量化 · 10万实盘作战日历与选股看板</title>
+  <meta name="description" content="观澜量化 — A股自动化选股、早盘排雷与虚拟实盘看板" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            ink: { 950: "#05070c", 900: "#0a0e16", 850: "#0d121c", 800: "#121826", 700: "#1a2233", 600: "#243044" },
+            mist: { 100: "#e8eef8", 200: "#c5d0e0", 300: "#8b9bb4", 400: "#5c6b82" },
+            signal: { up: "#ff5c5c", down: "#00c48c", accent: "#5eb1ff", warn: "#ffb020", safe: "#34d399" },
+          },
+          fontFamily: {
+            sans: ['"SF Pro Display"', '"PingFang SC"', "Inter", "system-ui", "sans-serif"],
+            mono: ['"SF Mono"', '"JetBrains Mono"', "Menlo", "monospace"],
+          },
+          boxShadow: {
+            panel: "0 1px 0 rgba(255,255,255,0.04) inset, 0 12px 40px rgba(0,0,0,0.35)",
+            soft: "0 8px 24px rgba(0,0,0,0.25)",
+          },
+        },
+      },
+    };
+  </script>
   <style>
+    :root {
+      --bg: #05070c;
+      --panel: rgba(14, 18, 28, 0.82);
+      --panel-solid: #0e121c;
+      --border: rgba(255, 255, 255, 0.06);
+      --border-strong: rgba(255, 255, 255, 0.1);
+      --text: #e8eef8;
+      --muted: #8b9bb4;
+      --accent: #5eb1ff;
+      --safe: #34d399;
+      --danger: #ff5c5c;
+      --warn: #ffb020;
+    }
+    * { -webkit-tap-highlight-color: transparent; }
     body {
-      background:
-        radial-gradient(circle at 15% 0%, rgba(14, 165, 233, 0.12), transparent 36%),
-        radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.08), transparent 34%),
-        #070b14;
-      color: #e5e7eb;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 20% -10%, rgba(94, 177, 255, 0.09), transparent 50%),
+        radial-gradient(ellipse 60% 40% at 90% 0%, rgba(52, 211, 153, 0.06), transparent 45%),
+        radial-gradient(circle at 50% 100%, rgba(94, 177, 255, 0.03), transparent 40%),
+        url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='1' cy='1' r='1' fill='rgba(255,255,255,0.035)'/%3E%3C/svg%3E");
+      color: var(--text);
+      font-family: "SF Pro Display", "PingFang SC", Inter, system-ui, sans-serif;
+      min-height: 100dvh;
     }
     .panel {
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(10, 15, 26, 0.98) 100%);
-      border: 1px solid rgba(51, 65, 85, 0.55);
-      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 12px 40px rgba(0,0,0,0.28);
     }
+    .section-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .metric-value { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
     .cal-day {
-      min-height: 76px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(51, 65, 85, 0.45);
-      transition: all 0.15s ease;
+      min-height: 78px;
+      background: rgba(10, 14, 22, 0.65);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
     }
     .cal-day:hover {
-      border-color: rgba(56, 189, 248, 0.75);
-      background: rgba(30, 41, 59, 0.85);
+      border-color: rgba(94, 177, 255, 0.45);
+      background: rgba(20, 28, 42, 0.9);
       transform: translateY(-1px);
     }
     .cal-day.selected {
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55);
+      border-color: rgba(94, 177, 255, 0.75);
+      box-shadow: 0 0 0 1px rgba(94, 177, 255, 0.25);
     }
+    .chip {
+      display: inline-flex; align-items: center; gap: 0.25rem;
+      border-radius: 999px; padding: 0.15rem 0.55rem;
+      font-size: 11px; font-weight: 500;
+      border: 1px solid var(--border-strong);
+      background: rgba(255,255,255,0.03);
+    }
+    .scroll-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+    #gl-live-index-bar {
+      border-radius: 16px !important;
+      border: 1px solid var(--border) !important;
+      background: var(--panel) !important;
+      backdrop-filter: blur(16px);
+    }
+    @media (max-width: 640px) { .cal-day { min-height: 64px; } }
   </style>
 </head>
-<body class="min-h-screen px-4 py-6 md:px-8">
-  <div class="mx-auto max-w-7xl space-y-6">
-    <!-- 1. 顶部标题栏 -->
-    <header class="panel rounded-2xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="text-xl">🌊</span>
-          <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white">观澜量化 · 10万实盘作战日历与选股看板</h1>
-          <span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-medium text-sky-300 border border-sky-500/30">
-            10万级资金 · 多策略综合评分 + 计划池排雷
-          </span>
+<body class="antialiased">
+  <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 md:px-8 space-y-5 sm:space-y-6">
+
+    <header class="panel rounded-2xl px-4 py-4 sm:px-5 sm:py-5">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div class="min-w-0 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400/90 to-emerald-400/80 text-sm font-bold text-ink-950 shadow-soft">观</div>
+            <div>
+              <h1 class="text-[17px] sm:text-xl font-semibold tracking-tight text-white leading-tight">观澜量化 · 10万实盘作战日历与选股看板</h1>
+              <p class="mt-0.5 text-[11px] sm:text-xs text-mist-300">10万级资金 · 多策略综合评分 · 计划池排雷 · 虚拟实盘</p>
+            </div>
+          </div>
+          <p class="text-[11px] leading-relaxed text-mist-400 max-w-3xl">
+            费率：佣金万二 / 卖出印花税万五 · 风控：最多3只、单票≤35%、单笔亏损≤2%、硬止损-5%、+8%后回撤3%移动止盈、满3日&lt;2%时间止损
+          </p>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="chip text-mist-200">放量突破</span>
+            <span class="chip text-mist-200">缩量回踩</span>
+            <span class="chip text-mist-200">超跌反转</span>
+            <span class="chip text-mist-200">趋势质量</span>
+            <span class="chip text-mist-200">资金热度</span>
+            <span class="chip text-mist-200">均衡多因子</span>
+            <span class="chip text-mist-200">低波质量</span>
+            <span class="chip text-mist-200">双低选股</span>
+          </div>
         </div>
-        <p class="mt-1.5 text-xs text-slate-400">
-          费率：佣金万二 / 卖出印花税万五 · 风控：最多3只、单票≤35%、单笔亏损≤2%、硬止损-5%、+8%后回撤3%移动止盈、满3日&lt;2%时间止损
-        </p>
-      </div>
-      <div class="text-xs text-slate-400 space-y-1 md:text-right">
-        <div>数据更新：<span id="updatedAt" class="text-slate-200 font-mono">--</span></div>
-        <div>选股策略：<span id="activeStrategies" class="text-emerald-300">--</span></div>
+        <div class="flex flex-col items-start lg:items-end gap-1.5 text-xs shrink-0">
+          <div class="text-mist-400">数据更新 <span id="updatedAt" class="ml-1.5 font-mono text-mist-100">--</span></div>
+          <div class="text-mist-400 max-w-xs lg:text-right">选股策略 <span id="activeStrategies" class="ml-1.5 text-signal-safe">--</span></div>
+        </div>
       </div>
     </header>
 
-    <!-- 2. 公告排雷轻量横框 -->
-    <div id="announcementBanner" class="rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-4 py-2.5 text-xs md:text-sm text-emerald-200 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <span id="bannerDot" class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
-        <span id="bannerText">已对盘后选股计划池内股票做近期（近 7 天）公告排雷，未检出减持 / 立案 / 退市等高风险信号。</span>
+    <div id="announcementBanner" class="rounded-2xl border border-emerald-500/25 bg-emerald-950/20 px-4 py-3 text-xs sm:text-sm text-emerald-100/95 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div class="flex items-start gap-2.5 min-w-0">
+        <span id="bannerDot" class="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-400"></span>
+        <span id="bannerText" class="leading-relaxed">已对盘后选股计划池内股票做近期（近 7 天）公告排雷，未检出减持 / 立案 / 退市等高风险信号。</span>
       </div>
-      <span id="bannerBadge" class="shrink-0 rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">安全放行</span>
+      <span id="bannerBadge" class="shrink-0 self-start sm:self-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">安全放行</span>
     </div>
 
-    <!-- 3. 盘后选股计划 -->
-    <section class="panel rounded-2xl p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base md:text-lg font-semibold text-white">🎯 盘后选股计划</h2>
-        <span id="planCountBadge" class="rounded bg-sky-500/15 px-2.5 py-0.5 text-xs text-sky-300">0 只候选</span>
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="panel rounded-2xl p-4 sm:p-5">
+        <div class="section-label">账户总资产</div>
+        <div id="totalAssets" class="metric-value mt-2 text-xl sm:text-2xl font-semibold text-white font-mono">¥100,000.00</div>
+        <div id="assetsSub" class="mt-1.5 text-[11px] text-mist-400 font-mono">持仓 0 只 · 初始 10万</div>
       </div>
-      <div id="planListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+      <div class="panel rounded-2xl p-4 sm:p-5">
+        <div class="section-label">累计净收益率</div>
+        <div id="totalReturnPct" class="metric-value mt-2 text-xl sm:text-2xl font-semibold font-mono text-signal-up">+0.00%</div>
+        <div id="maxDrawdownPct" class="mt-1.5 text-[11px] text-mist-400 font-mono">最大回撤 0.00%</div>
+      </div>
+      <div class="panel rounded-2xl p-4 sm:p-5">
+        <div class="section-label">可用现金</div>
+        <div id="cashBalance" class="metric-value mt-2 text-xl sm:text-2xl font-semibold font-mono text-signal-accent">¥100,000.00</div>
+        <div id="marketValueSub" class="mt-1.5 text-[11px] text-mist-400 font-mono">持仓市值 ¥0.00</div>
+      </div>
+      <div class="panel rounded-2xl p-4 sm:p-5">
+        <div class="section-label">已平仓胜率</div>
+        <div id="winRate" class="metric-value mt-2 text-xl sm:text-2xl font-semibold font-mono text-signal-warn">0.0%</div>
+        <div id="winLossSub" class="mt-1.5 text-[11px] text-mist-400 font-mono">0胜 / 0负 · 盈亏比 0.00</div>
+      </div>
     </section>
 
-    <!-- 4. 各策略选出股票（多小框网格） -->
-    <section class="panel rounded-2xl p-5 space-y-4">
+    <section class="panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-base md:text-lg font-semibold text-white">🧩 各策略选出股票</h2>
-        <span id="strategyGroupsMeta" class="rounded bg-emerald-500/15 px-2.5 py-0.5 text-xs text-emerald-300">8 个策略分组</span>
+        <div class="flex items-center gap-2.5">
+          <span class="section-label">01</span>
+          <h2 class="text-[15px] sm:text-base font-semibold text-white">盘后选股计划</h2>
+          <span class="hidden sm:inline text-[11px] text-mist-400">次日重点关注 · 综合评分排序</span>
+        </div>
+        <span id="planCountBadge" class="chip text-signal-accent border-sky-500/25 bg-sky-500/10">0 只候选</span>
       </div>
-      <div id="strategyGroupsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 text-xs"></div>
+      <div id="planListContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 text-xs"></div>
     </section>
 
-    <!-- 5. 核心账户指标卡 -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="panel rounded-xl p-4">
-        <div class="text-xs text-slate-400">账户总资产（初始 10万）</div>
-        <div id="totalAssets" class="mt-1.5 text-2xl font-bold font-mono text-white">¥100,000.00</div>
-        <div id="assetsSub" class="mt-1 text-xs text-slate-400 font-mono">持仓 0 只</div>
+    <section class="panel rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="section-label">02</span>
+          <h2 class="text-[15px] sm:text-base font-semibold text-white">各策略选出股票</h2>
+        </div>
+        <span id="strategyGroupsMeta" class="chip text-signal-safe border-emerald-500/25 bg-emerald-500/10">8 个策略</span>
       </div>
-      <div class="panel rounded-xl p-4">
-        <div class="text-xs text-slate-400">累计净收益率</div>
-        <div id="totalReturnPct" class="mt-1.5 text-2xl font-bold font-mono text-rose-400">+0.00%</div>
-        <div id="maxDrawdownPct" class="mt-1 text-xs text-slate-400 font-mono">最大回撤 0.00%</div>
-      </div>
-      <div class="panel rounded-xl p-4">
-        <div class="text-xs text-slate-400">可用现金余额</div>
-        <div id="cashBalance" class="mt-1.5 text-2xl font-bold font-mono text-sky-300">¥100,000.00</div>
-        <div id="marketValueSub" class="mt-1 text-xs text-slate-400 font-mono">持仓市值 ¥0.00</div>
-      </div>
-      <div class="panel rounded-xl p-4">
-        <div class="text-xs text-slate-400">已平仓胜率（胜/负）</div>
-        <div id="winRate" class="mt-1.5 text-2xl font-bold font-mono text-amber-300">0.0%</div>
-        <div id="winLossSub" class="mt-1 text-xs text-slate-400 font-mono">0胜 / 0负 · 盈亏比 0.00</div>
-      </div>
+      <div id="strategyGroupsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 text-xs"></div>
     </section>
 
-    <!-- 6. 10万实盘作战日历（点击日期直接弹出当日交易） -->
-    <section class="panel rounded-2xl p-5 space-y-4">
+    <section class="panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <h2 class="text-base md:text-lg font-semibold text-white flex items-center gap-2">
-          <span>📅 10万实盘作战日历</span>
-          <span class="text-xs font-normal text-slate-400">（持仓追踪 + 买卖交割整合，点击日期查看当日交易）</span>
-        </h2>
+        <div class="flex items-center gap-2.5">
+          <span class="section-label">03</span>
+          <h2 class="text-[15px] sm:text-base font-semibold text-white">10万实盘作战日历</h2>
+          <span class="hidden md:inline text-[11px] text-mist-400">点击日期查看当日交割</span>
+        </div>
         <div class="flex items-center gap-2">
-          <button id="prevMonthBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700">◀ 上月</button>
-          <div id="calendarMonthLabel" class="min-w-[110px] text-center text-sm font-semibold text-white font-mono">2026年 12月</div>
-          <button id="nextMonthBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700">下月 ▶</button>
+          <button id="prevMonthBtn" type="button" class="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-mist-200 hover:bg-white/[0.06] hover:text-white transition">上月</button>
+          <div id="calendarMonthLabel" class="min-w-[108px] text-center text-sm font-semibold text-white font-mono">2026年 12月</div>
+          <button id="nextMonthBtn" type="button" class="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-mist-200 hover:bg-white/[0.06] hover:text-white transition">下月</button>
         </div>
       </div>
-
-      <div id="positionSummaryStrip" class="rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-3 text-xs md:text-sm text-slate-200 space-y-1.5">
-        <div id="currentPositionsLine">📌 当前持仓：暂无持仓</div>
-        <div id="nextPlanLine" class="text-sky-300/90">📋 盘后候选：加载中...</div>
+      <div id="positionSummaryStrip" class="rounded-xl border border-white/[0.06] bg-ink-900/80 px-3.5 py-3 text-xs sm:text-sm text-mist-200 space-y-1.5">
+        <div id="currentPositionsLine">当前持仓：暂无持仓</div>
+        <div id="nextPlanLine" class="text-signal-accent/90">盘后候选：加载中...</div>
       </div>
-
-      <div class="grid grid-cols-7 gap-2 text-center text-xs text-slate-400 pb-1">
-        <div>周日</div><div>周一</div><div>周二</div><div>周三</div><div>周四</div><div>周五</div><div>周六</div>
+      <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[10px] sm:text-xs text-mist-400 pb-0.5">
+        <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
       </div>
-
-      <div id="calendarGrid" class="grid grid-cols-7 gap-2"></div>
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
     </section>
 
-    <!-- 7. 净值曲线 vs 沪深300基准 -->
-    <section class="panel rounded-2xl p-5">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base md:text-lg font-semibold text-white">📈 10万资金模拟实盘曲线</h2>
-        <span class="text-xs text-slate-400">策略总资产 vs 沪深300基准</span>
+    <section class="panel rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="section-label">04</span>
+          <h2 class="text-[15px] sm:text-base font-semibold text-white">模拟实盘净值曲线</h2>
+        </div>
+        <span class="text-[11px] text-mist-400">策略总资产 vs 沪深300基准</span>
       </div>
-      <div class="h-64">
-        <canvas id="equityChart"></canvas>
-      </div>
+      <div class="h-60 sm:h-72"><canvas id="equityChart"></canvas></div>
     </section>
 
-    <!-- 8. 页面最底部：补充说明与实盘记录截图 -->
-    <footer id="bottomAppendix" class="panel rounded-2xl p-5 space-y-3 text-xs text-slate-400">
+    <footer class="panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold text-slate-200">🖼️ 补充说明与实盘记录截图</h2>
-        <span>提示：点击任意股票卡片/代码可查看分时、日K、周K、月K</span>
+        <div class="flex items-center gap-2.5">
+          <span class="section-label">05</span>
+          <h2 class="text-[15px] sm:text-base font-semibold text-white">风控纪律与说明</h2>
+        </div>
+        <span class="text-[11px] text-mist-400">点击任意股票卡片可查看分时 / 日K / 周K / 月K</span>
       </div>
-      <p class="leading-relaxed">
-        本看板数据由自动化流水线生成并同步至仓库，仅作量化研究与模拟记账参考，不构成实盘投资建议。如需补充实盘截图，可将图片放入仓库目录（如 <code class="text-slate-200">assets/</code>）并在下方补充展示。
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+        <div class="rounded-xl border border-white/[0.06] bg-ink-900/60 px-3 py-2.5">
+          <div class="text-mist-400 text-[10px] mb-0.5">单票最大仓位</div>
+          <div class="font-mono font-medium text-signal-warn">≤ 35%</div>
+        </div>
+        <div class="rounded-xl border border-white/[0.06] bg-ink-900/60 px-3 py-2.5">
+          <div class="text-mist-400 text-[10px] mb-0.5">最多同时持仓</div>
+          <div class="font-mono font-medium text-white">3 只</div>
+        </div>
+        <div class="rounded-xl border border-white/[0.06] bg-ink-900/60 px-3 py-2.5">
+          <div class="text-mist-400 text-[10px] mb-0.5">单笔最大亏损</div>
+          <div class="font-mono font-medium text-signal-up">≤ 总资金 2%</div>
+        </div>
+        <div class="rounded-xl border border-white/[0.06] bg-ink-900/60 px-3 py-2.5">
+          <div class="text-mist-400 text-[10px] mb-0.5">硬止损 / 移动止盈</div>
+          <div class="font-mono font-medium text-white">-5% / +8% 回撤 3%</div>
+        </div>
+      </div>
+      <p class="text-[11px] leading-relaxed text-mist-400">
+        本看板数据由 GitHub Actions 自动化流水线生成并同步至仓库，仅作量化研究与模拟记账参考，不构成实盘投资建议。行情与公告接口可能偶发延迟或失败，请以券商终端为准。
       </p>
       <div id="appendixGallery" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-        <div class="rounded-xl border border-dashed border-slate-700/80 bg-slate-950/50 p-4 text-slate-500">
-          预留截图位 1：可在此挂载实盘交割/盘面截图
-        </div>
-        <div class="rounded-xl border border-dashed border-slate-700/80 bg-slate-950/50 p-4 text-slate-500">
-          预留截图位 2：可在此挂载策略参数/回测补充记录
-        </div>
+        <div class="rounded-xl border border-dashed border-white/10 bg-ink-900/40 p-4 text-[11px] text-mist-400">预留截图位 1：可挂载实盘交割 / 盘面截图</div>
+        <div class="rounded-xl border border-dashed border-white/10 bg-ink-900/40 p-4 text-[11px] text-mist-400">预留截图位 2：可挂载策略参数 / 回测补充记录</div>
       </div>
     </footer>
   </div>
 
-  <!-- 点击日历日期后弹出的当日交易浮层 -->
-  <div id="dayDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs">
-    <div class="panel w-full max-w-2xl rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+  <div id="dayDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div class="panel w-full max-w-2xl rounded-2xl p-5 space-y-4 shadow-panel">
+      <div class="flex items-center justify-between border-b border-white/[0.06] pb-3">
         <div>
-          <h3 class="text-base font-semibold text-white">
-            🗓️ 当日交易：<span id="modalDateLabel" class="font-mono text-sky-300">--</span>
-          </h3>
-          <div id="modalDateEquity" class="mt-0.5 text-xs font-mono text-slate-400">--</div>
+          <h3 class="text-base font-semibold text-white">当日交易 <span id="modalDateLabel" class="ml-1.5 font-mono text-signal-accent">--</span></h3>
+          <div id="modalDateEquity" class="mt-0.5 text-xs font-mono text-mist-400">--</div>
         </div>
-        <button id="closeDayModalBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700">
-          ✕ 关闭
-        </button>
+        <button id="closeDayModalBtn" type="button" class="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-mist-200 hover:bg-white/[0.08] transition">关闭</button>
       </div>
-      <div id="modalDateTrades" class="max-h-80 overflow-y-auto space-y-2 text-xs text-slate-300">
-        <div class="text-slate-500">该日暂无买卖交割记录</div>
+      <div id="modalDateTrades" class="max-h-80 overflow-y-auto scroll-thin space-y-2 text-xs text-mist-200">
+        <div class="text-mist-400 text-center py-6">该日暂无买卖交割记录</div>
       </div>
     </div>
   </div>

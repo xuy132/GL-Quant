@@ -60,14 +60,14 @@
 
     text.textContent = ann.summary_text || "已完成近期公告排雷。";
     if (Number(ann.high_risk_count || 0) > 0) {
-      banner.className = "rounded-xl border border-rose-500/40 bg-rose-950/35 px-4 py-2.5 text-xs md:text-sm text-rose-200 flex items-center justify-between gap-3";
+      banner.className = "rounded-2xl border border-rose-500/35 bg-rose-950/25 px-4 py-3 text-xs sm:text-sm text-rose-100/95 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5";
       dot.className = "inline-block h-2 w-2 rounded-full bg-rose-400";
-      badge.className = "shrink-0 rounded bg-rose-500/20 px-2 py-0.5 text-[11px] text-rose-300";
+      badge.className = "shrink-0 self-start sm:self-center rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-medium text-rose-300";
       badge.textContent = `高危拦截 ${ann.high_risk_count} 只`;
     } else {
-      banner.className = "rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-4 py-2.5 text-xs md:text-sm text-emerald-200 flex items-center justify-between gap-3";
+      banner.className = "rounded-2xl border border-emerald-500/25 bg-emerald-950/20 px-4 py-3 text-xs sm:text-sm text-emerald-100/95 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5";
       dot.className = "inline-block h-2 w-2 rounded-full bg-emerald-400";
-      badge.className = "shrink-0 rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300";
+      badge.className = "shrink-0 self-start sm:self-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300";
       badge.textContent = "安全放行";
     }
   }
@@ -94,7 +94,7 @@
 
     const retEl = document.getElementById("totalReturnPct");
     retEl.textContent = fmtPct(retPct);
-    retEl.className = `mt-1.5 text-2xl font-bold font-mono ${retPct >= 0 ? "text-rose-400" : "text-emerald-400"}`;
+    retEl.className = `metric-value mt-2 text-xl sm:text-2xl font-semibold font-mono ${retPct >= 0 ? "text-signal-up" : "text-signal-down"}`;
 
     document.getElementById("maxDrawdownPct").textContent = `最大回撤 -${Math.abs(maxDd).toFixed(2)}%`;
     document.getElementById("cashBalance").textContent = fmtMoney(cash);
@@ -111,9 +111,9 @@
           return `${pos.code} ${pos.name}（${pos.shares}股 · 成本${Number(pos.buy_price).toFixed(2)} → 现价${Number(pos.last_price || pos.buy_price).toFixed(2)} · 浮盈${fmtPct(pct)} · 止损${Number(pos.stop_loss || 0).toFixed(2)}）`;
         })
         .join(" ； ");
-      document.getElementById("currentPositionsLine").textContent = `📌 当前持仓（${positions.length}/3）：${desc}`;
+      document.getElementById("currentPositionsLine").textContent = `当前持仓（${positions.length}/3）：${desc}`;
     } else {
-      document.getElementById("currentPositionsLine").textContent = "📌 当前持仓：暂无持仓（空仓观望）";
+      document.getElementById("currentPositionsLine").textContent = "当前持仓：暂无持仓（空仓观望）";
     }
 
     const cands = (plan && plan.candidates) || [];
@@ -122,9 +122,9 @@
         .slice(0, 5)
         .map((c) => `${c.code} ${c.name}[${c.strategy || "多策略"} ${c.score}分]`)
         .join("、");
-      document.getElementById("nextPlanLine").textContent = `📋 盘后候选（${cands.length}只）：${top}`;
+      document.getElementById("nextPlanLine").textContent = `盘后候选（${cands.length}只）：${top}`;
     } else {
-      document.getElementById("nextPlanLine").textContent = "📋 盘后候选：暂无符合条件标的";
+      document.getElementById("nextPlanLine").textContent = "盘后候选：暂无符合条件标的";
     }
   }
 
@@ -136,7 +136,7 @@
 
     badge.textContent = `${cands.length} 只候选`;
     if (!cands.length) {
-      planEl.innerHTML = `<div class="col-span-full text-slate-500">暂无达标盘后选股计划</div>`;
+      planEl.innerHTML = `<div class="col-span-full text-mist-400 py-6 text-center">暂无达标盘后选股计划</div>`;
       return;
     }
 
@@ -144,17 +144,21 @@
       .map((c, idx) => {
         const br = Array.isArray(c.buy_range) ? `${c.buy_range[0]}~${c.buy_range[1]}` : "--";
         return `
-          <div data-code="${c.code}" data-name="${c.name}" class="cursor-pointer rounded-xl border border-slate-800 bg-slate-950/65 p-3.5 flex flex-col justify-between gap-2 hover:border-sky-500/50 transition">
+          <div data-code="${c.code}" data-name="${c.name}" class="group cursor-pointer rounded-2xl border border-white/[0.06] bg-ink-900/55 p-3.5 flex flex-col justify-between gap-2.5 hover:border-sky-400/40 hover:bg-ink-800/50 transition">
             <div class="flex items-start justify-between gap-2">
-              <div class="font-semibold text-white">
-                #${idx + 1} ${c.code} ${c.name}
+              <div class="min-w-0">
+                <div class="font-semibold text-white tracking-tight">
+                  <span class="text-mist-400 font-mono text-[11px] mr-1">#${idx + 1}</span>
+                  <span class="font-mono text-signal-accent">${c.code}</span>
+                  <span class="ml-1.5">${c.name || ""}</span>
+                </div>
               </div>
-              <span class="shrink-0 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] text-sky-300">${c.strategy || "多策略"}</span>
+              <span class="shrink-0 rounded-full border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-[10px] text-sky-300">${c.strategy || "多策略"}</span>
             </div>
-            <div class="text-slate-400 leading-relaxed">${c.reason || ""}</div>
-            <div class="flex items-center justify-between font-mono text-[11px] pt-1 border-t border-slate-800/70">
-              <span class="text-amber-300">${Number(c.score || 0).toFixed(1)}分 · 现价 ${Number(c.price || 0).toFixed(2)}</span>
-              <span class="text-slate-400">区间 ${br} · 止损 ${Number(c.stop_loss || 0).toFixed(2)}</span>
+            <div class="text-mist-300 leading-relaxed text-[11px]">${c.reason || ""}</div>
+            <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] pt-2 border-t border-white/[0.05]">
+              <span class="text-signal-warn">${Number(c.score || 0).toFixed(1)}分 · 现价 ${Number(c.price || 0).toFixed(2)}</span>
+              <span class="text-mist-400">区间 ${br} · 止损 <span class="text-signal-up">${Number(c.stop_loss || 0).toFixed(2)}</span></span>
             </div>
           </div>
         `;
@@ -201,33 +205,33 @@
           ? visibleItems
               .map(
                 (it, i) => `
-                <div data-code="${it.code}" data-name="${it.name}" class="cursor-pointer rounded-lg border border-slate-800/90 bg-slate-950/60 px-2.5 py-2 flex items-center justify-between gap-2 hover:border-emerald-500/45 transition">
+                <div data-code="${it.code}" data-name="${it.name}" class="cursor-pointer rounded-xl border border-white/[0.05] bg-ink-950/50 px-2.5 py-2 flex items-center justify-between gap-2 hover:border-emerald-400/35 hover:bg-ink-800/40 transition">
                   <div class="min-w-0">
-                    <div class="font-medium text-white truncate">#${i + 1} ${it.code} ${it.name}</div>
-                    <div class="text-[11px] text-slate-400 truncate">${it.reason || ""}</div>
+                    <div class="font-medium text-white truncate"><span class="text-mist-400 text-[10px] mr-0.5">#${i + 1}</span> <span class="font-mono text-[11px] text-signal-accent">${it.code}</span> ${it.name}</div>
+                    <div class="text-[10px] text-mist-400 truncate mt-0.5">${it.reason || ""}</div>
                   </div>
                   <div class="text-right font-mono shrink-0">
-                    <div class="text-amber-300 text-[11px]">${Number(it.strategy_score ?? it.score ?? 0).toFixed(1)}分</div>
-                    <div class="text-slate-300 text-[11px]">${Number(it.price || 0).toFixed(2)}</div>
+                    <div class="text-signal-warn text-[11px]">${Number(it.strategy_score ?? it.score ?? 0).toFixed(1)}分</div>
+                    <div class="text-mist-200 text-[11px]">${Number(it.price || 0).toFixed(2)}</div>
                   </div>
                 </div>
               `
               )
               .join("")
-          : `<div class="rounded-lg border border-dashed border-slate-800 bg-slate-950/35 px-3 py-6 text-center text-slate-500">暂无符合条件标的</div>`;
+          : `<div class="rounded-xl border border-dashed border-white/10 bg-ink-950/30 px-3 py-6 text-center text-mist-400">暂无符合条件标的</div>`;
 
         const moreBtnHtml = hasMore
-          ? `<button type="button" data-toggle-strategy="${key}" class="mt-2 w-full rounded-lg border border-slate-700/80 bg-slate-800/75 py-1.5 text-[11px] text-sky-300 hover:bg-slate-700/80 transition">${
+          ? `<button type="button" data-toggle-strategy="${key}" class="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] py-1.5 text-[11px] text-signal-accent hover:bg-white/[0.06] transition">${
               isExpanded ? "收起（仅看前 5 只）" : `查看更多（共 ${items.length} 只）`
             }</button>`
           : "";
 
         return `
-          <div class="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5 flex flex-col justify-between">
+          <div class="rounded-2xl border border-white/[0.06] bg-ink-900/50 p-3.5 flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800">
-                <span class="font-semibold text-white text-sm">${grp.name}</span>
-                <span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-mono text-emerald-300">${items.length} 只</span>
+              <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/[0.05]">
+                <span class="font-semibold text-white text-sm tracking-tight">${grp.name}</span>
+                <span class="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-mono text-emerald-300">${items.length} 只</span>
               </div>
               <div class="space-y-2">${rowsHtml}</div>
             </div>
@@ -360,7 +364,7 @@
 
     for (let i = 0; i < startWeekday; i++) {
       const empty = document.createElement("div");
-      empty.className = "rounded-lg bg-slate-950/30 border border-slate-800/40 min-h-[76px]";
+      empty.className = "rounded-xl bg-ink-950/25 border border-white/[0.03] min-h-[64px] sm:min-h-[78px]";
       grid.appendChild(empty);
     }
 
@@ -395,24 +399,24 @@
 
         pctText = fmtPct(info.dayPct);
         if (info.dayPct > 0.01) {
-          pctColor = "text-rose-400";
-          borderTint = "border-rose-500/35";
+          pctColor = "text-signal-up";
+          borderTint = "border-rose-400/30";
         } else if (info.dayPct < -0.01) {
-          pctColor = "text-emerald-400";
-          borderTint = "border-emerald-500/35";
+          pctColor = "text-signal-down";
+          borderTint = "border-emerald-400/30";
         }
       }
 
       const cell = document.createElement("button");
       cell.type = "button";
-      cell.className = `cal-day rounded-lg p-2 text-left flex flex-col justify-between ${borderTint} ${isSelected ? "selected" : ""}`;
+      cell.className = `cal-day rounded-xl p-1.5 sm:p-2 text-left flex flex-col justify-between ${borderTint} ${isSelected ? "selected" : ""}`;
       cell.innerHTML = `
-        <div class="flex items-center justify-between text-xs">
-          <span class="font-mono font-semibold text-slate-200">${day}</span>
-          ${info && info.trades.length ? `<span class="rounded bg-sky-500/20 px-1 text-[10px] text-sky-300">${info.trades.length}笔</span>` : ""}
+        <div class="flex items-center justify-between text-[10px] sm:text-xs">
+          <span class="font-mono font-semibold text-mist-100">${day}</span>
+          ${info && info.trades.length ? `<span class="rounded-full bg-sky-500/15 px-1.5 text-[9px] sm:text-[10px] text-sky-300">${info.trades.length}</span>` : ""}
         </div>
-        <div class="text-[11px] text-slate-300 truncate mt-1">${tagText}</div>
-        <div class="text-[11px] font-mono ${pctColor}">${pctText}</div>
+        <div class="text-[9px] sm:text-[11px] text-mist-300 truncate mt-0.5 leading-tight">${tagText}</div>
+        <div class="text-[10px] sm:text-[11px] font-mono ${pctColor}">${pctText}</div>
       `;
       cell.addEventListener("click", () => {
         state.selectedDate = dateStr;
@@ -450,32 +454,54 @@
           {
             label: "策略总资产",
             data: eqData,
-            borderColor: "#38bdf8",
-            backgroundColor: "rgba(56, 189, 248, 0.12)",
+            borderColor: "#5eb1ff",
+            backgroundColor: "rgba(94, 177, 255, 0.08)",
             borderWidth: 2,
-            tension: 0.25,
+            tension: 0.3,
             fill: true,
+            pointRadius: 0,
+            pointHoverRadius: 3,
           },
           {
             label: "沪深300基准",
             data: bmData,
-            borderColor: "#f59e0b",
+            borderColor: "#5c6b82",
             borderWidth: 1.5,
-            borderDash: [4, 4],
-            tension: 0.25,
+            borderDash: [5, 4],
+            tension: 0.3,
             fill: false,
+            pointRadius: 0,
+            pointHoverRadius: 3,
           },
         ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
         plugins: {
-          legend: { labels: { color: "#cbd5e1" } },
+          legend: {
+            labels: { color: "#8b9bb4", boxWidth: 12, font: { size: 11 } },
+          },
+          tooltip: {
+            backgroundColor: "#121826",
+            titleColor: "#e8eef8",
+            bodyColor: "#e8eef8",
+            borderColor: "rgba(255,255,255,0.08)",
+            borderWidth: 1,
+          },
         },
         scales: {
-          x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(51,65,85,0.3)" } },
-          y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(51,65,85,0.3)" } },
+          x: {
+            ticks: { color: "#5c6b82", maxTicksLimit: 8, font: { size: 10 } },
+            grid: { color: "rgba(255,255,255,0.04)" },
+            border: { color: "rgba(255,255,255,0.06)" },
+          },
+          y: {
+            ticks: { color: "#5c6b82", font: { size: 10 } },
+            grid: { color: "rgba(255,255,255,0.04)" },
+            border: { color: "rgba(255,255,255,0.06)" },
+          },
         },
       },
     });
