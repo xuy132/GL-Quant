@@ -3,7 +3,9 @@
 """
 盘后选股计划脚本 (Task A)
 运行时间：每个交易日 16:00 北京时间 (UTC 08:00)
-功能：全市场过滤（东财优先，限流自动切新浪 stock_zh_a_spot_sina 兜底）+ 经典量价/均线/资金因子筛选 3~5 只次日关注标的
+功能：全市场过滤（东财优先，限流自动切新浪 stock_zh_a_spot_sina 兜底）
+      + 多策略评分（放量突破 / 缩量回踩 / 超跌反转 / 趋势质量 / 资金热度）
+      + 重点候选近 7 天公告高危排雷（命中默认剔除，输出横框摘要）
 输出：data/plan.json
 """
 
@@ -16,8 +18,9 @@ import time
 import traceback
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 import pandas as pd
 import pytz
 from tenacity import retry, retry_if_not_exception_type, stop_after_attempt, wait_exponential
@@ -33,8 +36,34 @@ MAX_POSITION_PCT = 0.30
 MIN_AVG_AMOUNT = 80_000_000
 LOOKBACK_DAYS = 60
 CANDIDATE_POOL_LIMIT = 200
+MIN_CANDIDATE_SCORE = 45.0
 
-# 记录历史日线兜底调试信息，仅打印前几次避免刷屏
+ANNOUNCEMENT_CHECK_LIMIT = 20
+ANNOUNCEMENT_LOOKBACK_DAYS = 7
+REJECT_ON_HIGH_RISK = True
+
+HIGH_RISK_KEYWORDS = [
+    "减持", "立案", "退市", "*ST", "ST",
+    "暂停上市", "风险警示", "留置", "冻结", "违规",
+]
+WATCH_KEYWORDS = ["问询", "监管函", "业绩预亏", "业绩下滑"]
+
+ENABLED_STRATEGIES = [
+    "breakout",
+    "pullback",
+    "oversold",
+    "trend_quality",
+    "money_flow",
+]
+
+STRATEGY_LABELS = {
+    "breakout": "放量突破",
+    "pullback": "缩量回踩",
+    "oversold": "超跌反转",
+    "trend_quality": "趋势质量",
+    "money_flow": "资金热度",
+}
+
 _HIST_ERR_LOGGED = 0
 
 
@@ -85,6 +114,130 @@ def _to_float_series(series: pd.Series, default: float = 0.0) -> pd.Series:
     return pd.to_numeric(series, errors="coerce").fillna(default)
 
 
+def _match_keywords(text: str, keywords: List[str]) -> List[str]:
+    upper_text = (text or "").upper()
+    hits: List[str] = []
+    for kw in keywords:
+        if kw.upper() in upper_text:
+            hits.append(kw)
+    return hits
+
+
+def check_stock_announcements(code: str, name: str, lookback_days: int = ANNOUNCEMENT_LOOKBACK_DAYS) -> Dict[str, Any]:
+    """检查单只股票名称及近 N 天公告高危信号"""
+    import akshare as ak
+
+    clean = _clean_code(code)
+    high_hits: List[str] = _match_keywords(name, HIGH_RISK_KEYWORDS)
+    watch_hits: List[str] = _match_keywords(name, WATCH_KEYWORDS)
+    titles_matched: List[str] = []
+    cutoff_date = (now_bj() - timedelta(days=lookback_days)).date()
+
+    try:
+        fn = getattr(ak, "stock_notice_report", None)
+        if callable(fn):
+            df = safe_ak_call(fn, symbol=clean)
+            if df is not None and not df.empty:
+                title_col = next((c for c in ["公告标题", "标题", "公告名称", "title"] if c in df.columns), None)
+                date_col = next((c for c in ["公告日期", "日期", "发布时间", "date"] if c in df.columns), None)
+                if title_col:
+                    sub = df.copy()
+                    if date_col:
+                        dt_col = pd.to_datetime(sub[date_col], errors="coerce")
+                        sub = sub[dt_col.isna() | (dt_col.dt.date >= cutoff_date)]
+                    for _, r in sub.head(20).iterrows():
+                        title = str(r.get(title_col, "") or "")
+                        h = _match_keywords(title, HIGH_RISK_KEYWORDS)
+                        w = _match_keywords(title, WATCH_KEYWORDS)
+                        if h or w:
+                            high_hits.extend(h)
+                            watch_hits.extend(w)
+                            if title:
+                                titles_matched.append(title[:40])
+    except Exception:
+        pass
+
+    high_hits = sorted(set(high_hits))
+    watch_hits = sorted(set(watch_hits))
+    is_high_risk = len(high_hits) > 0
+    return {
+        "code": clean,
+        "name": name,
+        "high_risk": is_high_risk,
+        "auto_buy_allowed": not is_high_risk,
+        "high_risk_keywords": high_hits,
+        "watch_keywords": watch_hits,
+        "matched_titles": titles_matched[:3],
+    }
+
+
+def screen_announcements_for_pool(
+    candidates: List[Dict[str, Any]],
+    limit: int = ANNOUNCEMENT_CHECK_LIMIT,
+    lookback_days: int = ANNOUNCEMENT_LOOKBACK_DAYS,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, Any]]:
+    """对重点候选（最多 limit 只）做近 lookback_days 天公告排雷"""
+    to_check = candidates[:limit]
+    rest = candidates[limit:]
+    checked_count = len(to_check)
+    kept: List[Dict[str, Any]] = []
+    excluded: List[Dict[str, Any]] = []
+    risk_items_desc: List[str] = []
+
+    for item in to_check:
+        res = check_stock_announcements(item["code"], item.get("name", ""), lookback_days=lookback_days)
+        item["high_risk"] = res["high_risk"]
+        item["auto_buy_allowed"] = res["auto_buy_allowed"]
+        item["risk_keywords"] = res["high_risk_keywords"]
+        item["watch_keywords"] = res["watch_keywords"]
+
+        if res["high_risk"] and REJECT_ON_HIGH_RISK:
+            kw_str = "/".join(res["high_risk_keywords"])
+            reason_msg = f"命中高危公告/名称信号({kw_str})"
+            excluded.append({
+                "code": item["code"],
+                "name": item.get("name", ""),
+                "keywords": res["high_risk_keywords"],
+                "reason": reason_msg,
+                "candidate": item,
+            })
+            risk_items_desc.append(f"{item['code']} {item.get('name', '')}({kw_str})")
+        else:
+            if res["watch_keywords"]:
+                item["reason"] = f"{item.get('reason', '')} | 关注:{'/'.join(res['watch_keywords'])}"
+            kept.append(item)
+
+    for item in rest:
+        item["high_risk"] = False
+        item["auto_buy_allowed"] = True
+        item["risk_keywords"] = []
+        item["watch_keywords"] = []
+        kept.append(item)
+
+    high_risk_count = len(excluded)
+    if high_risk_count > 0:
+        summary_text = (
+            f"已对 {checked_count} 只重点候选做近期（近 {lookback_days} 天）公告排雷，"
+            f"检出 {high_risk_count} 只高危信号并已剔除禁买：{', '.join(risk_items_desc)}。"
+        )
+    else:
+        summary_text = (
+            f"已对 {checked_count} 只重点候选做近期（近 {lookback_days} 天）公告排雷，"
+            f"未检出减持 / 立案 / 退市等高风险信号。"
+        )
+
+    summary = {
+        "checked_count": checked_count,
+        "lookback_days": lookback_days,
+        "high_risk_count": high_risk_count,
+        "excluded_count": len(excluded),
+        "excluded_codes": [x["code"] for x in excluded],
+        "summary_text": summary_text,
+        "checked_at": now_bj().isoformat(),
+    }
+    return kept, excluded, summary
+
+
 def _fetch_spot_em() -> pd.DataFrame:
     import akshare as ak
 
@@ -111,10 +264,6 @@ def _fetch_spot_em() -> pd.DataFrame:
 
 
 def _fetch_spot_sina() -> pd.DataFrame:
-    """
-    备用数据源：新浪财经沪深 A 股实时行情（akshare >= 1.20.46 接口名为 stock_zh_a_spot_sina）
-    注：新浪接口不包含北交所标的（43/83/87/920等）。
-    """
     import akshare as ak
 
     log("东方财富不可用，自动切换【新浪财经 stock_zh_a_spot_sina】兜底获取沪深A股行情（不含北交所）...")
@@ -174,7 +323,7 @@ def _fetch_hist_em(code: str, start: str, end: str) -> Optional[pd.DataFrame]:
     import akshare as ak
 
     df = safe_ak_call(
-        ak.stock_zh_a_hist,
+        ak.stock_zh_a_hist_em,
         symbol=code,
         period="daily",
         start_date=start,
@@ -184,38 +333,24 @@ def _fetch_hist_em(code: str, start: str, end: str) -> Optional[pd.DataFrame]:
     if df is None or df.empty:
         return None
     df = df.rename(columns={
-        "日期": "date",
-        "开盘": "open",
-        "收盘": "close",
-        "最高": "high",
-        "最低": "low",
-        "成交量": "volume",
-        "成交额": "amount",
+        "日期": "date", "开盘": "open", "收盘": "close",
+        "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount",
     })
     return df
 
 
 def _fetch_hist_sina(code: str, start: str, end: str) -> Optional[pd.DataFrame]:
-    """akshare >= 1.20.46 新浪历史日线接口为 stock_zh_a_hist_sina"""
     import akshare as ak
 
     prefix_sym = _to_prefix_symbol(code)
-    df = safe_ak_call(
-        ak.stock_zh_a_hist_sina,
-        symbol=prefix_sym,
-    )
+    df = safe_ak_call(ak.stock_zh_a_hist_sina, symbol=prefix_sym)
     if df is None or df.empty:
         return None
     df = df.reset_index()
     date_col = "date" if "date" in df.columns else df.columns[0]
     df = df.rename(columns={
-        date_col: "date",
-        "open": "open",
-        "close": "close",
-        "high": "high",
-        "low": "low",
-        "volume": "volume",
-        "amount": "amount",
+        date_col: "date", "open": "open", "close": "close",
+        "high": "high", "low": "low", "volume": "volume", "amount": "amount",
     })
     if "date" in df.columns:
         dt_series = pd.to_datetime(df["date"], errors="coerce")
@@ -231,7 +366,6 @@ def _fetch_hist_sina(code: str, start: str, end: str) -> Optional[pd.DataFrame]:
 
 
 def get_hist_daily(code: str, days: int = LOOKBACK_DAYS, prefer_sina: bool = False) -> Optional[pd.DataFrame]:
-    """获取个股近 N 日日线（前复权），支持优先新浪或东财失败自动切新浪兜底"""
     global _HIST_ERR_LOGGED
 
     clean = _clean_code(code)
@@ -280,7 +414,157 @@ def get_hist_daily(code: str, days: int = LOOKBACK_DAYS, prefer_sina: bool = Fal
     return df.tail(days)
 
 
-def calc_factors(hist: pd.DataFrame) -> Dict[str, float]:
+def _score_breakout(close: pd.Series, high: pd.Series, volume: pd.Series, amount: pd.Series,
+                    ma5: float, ma10: float, ma20: float, vol_ratio: float, ret_5d: float) -> Tuple[float, List[str]]:
+    high_20 = float(high.rolling(20).max().iloc[-2]) if len(high) >= 21 else float(high.max())
+    last_close = float(close.iloc[-1])
+    breakout = last_close > high_20
+    bullish = (ma5 > ma10 > ma20) and (last_close > ma5)
+    avg_amt_5 = float(amount.tail(5).mean())
+    money_flow_5 = float((close.pct_change().fillna(0.0).tail(5) * amount.tail(5)).sum())
+
+    s = 0.0
+    tags: List[str] = []
+    if bullish:
+        s += 25.0
+        tags.append("均线多头")
+    if breakout:
+        s += 25.0
+        tags.append("放量突破20日高")
+    s += min(max(vol_ratio, 0.0) * 14.0, 22.0)
+    if vol_ratio >= 1.3:
+        tags.append(f"量比{vol_ratio:.2f}")
+    if ret_5d > 0:
+        s += min(ret_5d * 1.5, 13.0)
+    if money_flow_5 > 0:
+        s += min(money_flow_5 / 1e8 * 4.0, 10.0)
+    if avg_amt_5 >= MIN_AVG_AMOUNT:
+        s += 5.0
+    return round(min(s, 100.0), 1), tags
+
+
+def _score_pullback(close: pd.Series, low: pd.Series, volume: pd.Series,
+                    ma10: float, ma20: float) -> Tuple[float, List[str]]:
+    last_close = float(close.iloc[-1])
+    ret_20d = float((last_close / close.iloc[-21] - 1.0) * 100.0) if len(close) >= 21 and close.iloc[-21] > 0 else 0.0
+    ret_5d = float((last_close / close.iloc[-6] - 1.0) * 100.0) if len(close) >= 6 and close.iloc[-6] > 0 else 0.0
+    vol_ma3 = float(volume.tail(3).mean())
+    vol_ma20 = float(volume.rolling(20).mean().iloc[-1])
+    shrink_ratio = (vol_ma3 / vol_ma20) if vol_ma20 > 0 else 1.0
+
+    near_ma20 = abs(last_close / ma20 - 1.0) <= 0.04 if ma20 > 0 else False
+    above_ma20 = last_close >= ma20 * 0.98 if ma20 > 0 else False
+    is_pullback = (-8.0 <= ret_5d <= 1.5) and (ret_20d > 2.0)
+    rebound_candle = last_close >= float(low.iloc[-1]) * 1.015
+
+    s = 0.0
+    tags: List[str] = []
+    if ret_20d > 3.0:
+        s += min(ret_20d * 1.5, 25.0)
+        tags.append(f"20日涨{ret_20d:.1f}%")
+    if shrink_ratio <= 0.85:
+        s += min((1.0 - shrink_ratio) * 60.0, 30.0)
+        tags.append(f"缩量比{shrink_ratio:.2f}")
+    if above_ma20:
+        s += 15.0
+        tags.append("守稳MA20")
+    if near_ma20:
+        s += 15.0
+        tags.append("回踩均线")
+    if is_pullback:
+        s += 10.0
+        tags.append("顺势回踩")
+    if rebound_candle:
+        s += 5.0
+    return round(min(s, 100.0), 1), tags
+
+
+def _score_oversold(close: pd.Series, high: pd.Series, low: pd.Series, volume: pd.Series) -> Tuple[float, List[str]]:
+    last_close = float(close.iloc[-1])
+    last_high = float(high.iloc[-1])
+    last_low = float(low.iloc[-1])
+    ret_5d = float((last_close / close.iloc[-6] - 1.0) * 100.0) if len(close) >= 6 and close.iloc[-6] > 0 else 0.0
+    ret_10d = float((last_close / close.iloc[-11] - 1.0) * 100.0) if len(close) >= 11 and close.iloc[-11] > 0 else 0.0
+    high_20 = float(high.rolling(20).max().iloc[-1])
+    drawdown_20 = ((last_close / high_20) - 1.0) * 100.0 if high_20 > 0 else 0.0
+
+    vol_ratio = float(volume.tail(2).mean() / volume.rolling(20).mean().iloc[-1]) if volume.rolling(20).mean().iloc[-1] > 0 else 1.0
+    lower_shadow = (min(last_close, float(close.iloc[-2])) - last_low) / max(last_high - last_low, 1e-6) if len(close) >= 2 else 0.0
+    day_ret = float((last_close / close.iloc[-2] - 1.0) * 100.0) if len(close) >= 2 and close.iloc[-2] > 0 else 0.0
+
+    s = 0.0
+    tags: List[str] = []
+    if ret_5d <= -4.0 or ret_10d <= -7.0:
+        s += min(abs(min(ret_5d, ret_10d * 0.7)) * 3.0, 35.0)
+        tags.append(f"5日跌{ret_5d:.1f}%")
+    if drawdown_20 <= -10.0:
+        s += min(abs(drawdown_20) * 1.2, 25.0)
+        tags.append(f"较20日高回撤{drawdown_20:.1f}%")
+    if day_ret > -0.5 and ret_5d < -3.0:
+        s += 20.0
+        tags.append("止跌企稳")
+    if lower_shadow >= 0.45:
+        s += 10.0
+        tags.append("下影探底")
+    if vol_ratio >= 1.15:
+        s += 10.0
+        tags.append("承接放量")
+    return round(min(s, 100.0), 1), tags
+
+
+def _score_trend_quality(close: pd.Series, ma10: float, ma20: float) -> Tuple[float, List[str]]:
+    window_20 = close.tail(20)
+    rets_20 = window_20.pct_change().dropna()
+    pos_days_ratio = float((rets_20 > 0).mean()) if len(rets_20) > 0 else 0.5
+    vol_20 = float(rets_20.std() * np.sqrt(252) * 100.0) if len(rets_20) > 1 else 50.0
+    ret_20d = float((close.iloc[-1] / close.iloc[-21] - 1.0) * 100.0) if len(close) >= 21 and close.iloc[-21] > 0 else 0.0
+
+    rolling_max = window_20.cummax()
+    max_dd_20 = float(((window_20 / rolling_max) - 1.0).min() * 100.0) if len(window_20) > 0 else 0.0
+    above_ma20 = float(close.iloc[-1]) > ma20 and ma10 > ma20
+
+    s = 0.0
+    tags: List[str] = []
+    if above_ma20:
+        s += 25.0
+        tags.append("趋势向上")
+    if ret_20d > 0:
+        s += min(ret_20d * 1.6, 25.0)
+        tags.append(f"20日+{ret_20d:.1f}%")
+    s += max(0.0, (pos_days_ratio - 0.4) * 50.0)
+    if pos_days_ratio >= 0.55:
+        tags.append(f"阳线占比{pos_days_ratio * 100:.0f}%")
+    if abs(max_dd_20) <= 8.0:
+        s += 15.0
+        tags.append(f"20日回撤{max_dd_20:.1f}%")
+    if vol_20 <= 45.0:
+        s += 10.0
+    return round(min(s, 100.0), 1), tags
+
+
+def _score_money_flow(close: pd.Series, volume: pd.Series, amount: pd.Series, vol_ratio: float) -> Tuple[float, List[str]]:
+    avg_amt_5 = float(amount.tail(5).mean())
+    pct_5 = close.pct_change().fillna(0.0).tail(5)
+    flow_5 = float((pct_5 * amount.tail(5)).sum())
+    ret_5d = float((close.iloc[-1] / close.iloc[-6] - 1.0) * 100.0) if len(close) >= 6 and close.iloc[-6] > 0 else 0.0
+
+    s = 0.0
+    tags: List[str] = []
+    if avg_amt_5 >= MIN_AVG_AMOUNT:
+        s += min(avg_amt_5 / 5e8 * 25.0, 30.0)
+        tags.append(f"5日均额{avg_amt_5 / 1e8:.1f}亿")
+    if flow_5 > 0:
+        s += min(flow_5 / 1e8 * 8.0, 35.0)
+        tags.append(f"资金代理+{flow_5 / 1e8:.2f}亿")
+    s += min(max(vol_ratio, 0.0) * 12.0, 20.0)
+    if vol_ratio >= 1.2:
+        tags.append(f"量比{vol_ratio:.2f}")
+    if 0 < ret_5d <= 18.0:
+        s += min(ret_5d * 1.0, 15.0)
+    return round(min(s, 100.0), 1), tags
+
+
+def calc_factors(hist: pd.DataFrame) -> Dict[str, Any]:
     if hist is None or len(hist) < 30:
         return {}
 
@@ -290,51 +574,73 @@ def calc_factors(hist: pd.DataFrame) -> Dict[str, float]:
     volume = hist["volume"]
     amount = hist["amount"]
 
-    ma5 = close.rolling(5).mean().iloc[-1]
-    ma10 = close.rolling(10).mean().iloc[-1]
-    ma20 = close.rolling(20).mean().iloc[-1]
+    ma5 = float(close.rolling(5).mean().iloc[-1])
+    ma10 = float(close.rolling(10).mean().iloc[-1])
+    ma20 = float(close.rolling(20).mean().iloc[-1])
 
-    vol_ma5 = volume.rolling(5).mean().iloc[-1]
-    vol_ma20 = volume.rolling(20).mean().iloc[-1]
+    vol_ma5 = float(volume.rolling(5).mean().iloc[-1])
+    vol_ma20 = float(volume.rolling(20).mean().iloc[-1])
     vol_ratio = float(vol_ma5 / vol_ma20) if vol_ma20 > 0 else 1.0
 
-    ret_5d = float((close.iloc[-1] / close.iloc[-6] - 1) * 100) if len(close) >= 6 and close.iloc[-6] > 0 else 0.0
-
-    high_20 = high.rolling(20).max().iloc[-2] if len(high) >= 21 else high.max()
-    breakout = 1.0 if close.iloc[-1] > high_20 else 0.0
-
-    bullish = 1.0 if (ma5 > ma10 > ma20 and close.iloc[-1] > ma5) else 0.0
+    ret_5d = float((close.iloc[-1] / close.iloc[-6] - 1.0) * 100.0) if len(close) >= 6 and close.iloc[-6] > 0 else 0.0
+    high_20 = float(high.rolling(20).max().iloc[-2]) if len(high) >= 21 else float(high.max())
+    breakout = 1.0 if float(close.iloc[-1]) > high_20 else 0.0
+    bullish = 1.0 if (ma5 > ma10 > ma20 and float(close.iloc[-1]) > ma5) else 0.0
     avg_amount_5 = float(amount.tail(5).mean())
-    money_flow_proxy = float((close.pct_change().fillna(0).tail(5) * amount.tail(5)).sum())
+    money_flow_proxy = float((close.pct_change().fillna(0.0).tail(5) * amount.tail(5)).sum())
 
-    score = 0.0
-    score += min(vol_ratio * 15, 25)
-    score += 20 if bullish else 0
-    score += 20 if breakout else 0
-    score += min(max(ret_5d, 0) * 2, 15)
-    score += min(max(money_flow_proxy, 0) / 1e8 * 5, 15)
-    if avg_amount_5 >= MIN_AVG_AMOUNT:
-        score += 5
+    strategy_scores: Dict[str, float] = {}
+    strategy_tags: Dict[str, List[str]] = {}
+
+    if "breakout" in ENABLED_STRATEGIES:
+        sc, tg = _score_breakout(close, high, volume, amount, ma5, ma10, ma20, vol_ratio, ret_5d)
+        strategy_scores["breakout"] = sc
+        strategy_tags["breakout"] = tg
+    if "pullback" in ENABLED_STRATEGIES:
+        sc, tg = _score_pullback(close, low, volume, ma10, ma20)
+        strategy_scores["pullback"] = sc
+        strategy_tags["pullback"] = tg
+    if "oversold" in ENABLED_STRATEGIES:
+        sc, tg = _score_oversold(close, high, low, volume)
+        strategy_scores["oversold"] = sc
+        strategy_tags["oversold"] = tg
+    if "trend_quality" in ENABLED_STRATEGIES:
+        sc, tg = _score_trend_quality(close, ma10, ma20)
+        strategy_scores["trend_quality"] = sc
+        strategy_tags["trend_quality"] = tg
+    if "money_flow" in ENABLED_STRATEGIES:
+        sc, tg = _score_money_flow(close, volume, amount, vol_ratio)
+        strategy_scores["money_flow"] = sc
+        strategy_tags["money_flow"] = tg
+
+    best_key = max(strategy_scores, key=lambda k: strategy_scores[k]) if strategy_scores else "breakout"
+    best_score = strategy_scores.get(best_key, 0.0)
+    best_label = STRATEGY_LABELS.get(best_key, best_key)
+    best_tags = strategy_tags.get(best_key, [])
 
     return {
-        "ma5": round(float(ma5), 2),
-        "ma10": round(float(ma10), 2),
-        "ma20": round(float(ma20), 2),
+        "strategy_key": best_key,
+        "strategy_name": best_label,
+        "strategy_tags": best_tags,
+        "strategy_scores": strategy_scores,
+        "ma5": round(ma5, 2),
+        "ma10": round(ma10, 2),
+        "ma20": round(ma20, 2),
         "vol_ratio": round(vol_ratio, 2),
         "ret_5d": round(ret_5d, 2),
         "breakout": breakout,
         "bullish": bullish,
         "avg_amount_5": round(avg_amount_5, 2),
         "money_flow_proxy": round(money_flow_proxy, 2),
-        "score": round(score, 1),
+        "score": round(best_score, 1),
         "last_close": round(float(close.iloc[-1]), 2),
         "last_high": round(float(high.iloc[-1]), 2),
         "last_low": round(float(low.iloc[-1]), 2),
     }
 
 
-def select_candidates(spot_df: pd.DataFrame, max_n: int = 5, prefer_sina: bool = False) -> List[Dict[str, Any]]:
-    candidates: List[Dict[str, Any]] = []
+def select_candidates(spot_df: pd.DataFrame, max_n: int = 5, prefer_sina: bool = False) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, Any]]:
+    raw_candidates: List[Dict[str, Any]] = []
     records = spot_df.to_dict("records")
     total = len(records)
     valid_hist_cnt = 0
@@ -352,57 +658,91 @@ def select_candidates(spot_df: pd.DataFrame, max_n: int = 5, prefer_sina: bool =
         valid_hist_cnt += 1
 
         factors = calc_factors(hist)
-        if not factors or factors.get("score", 0) < 35:
+        if not factors or float(factors.get("score", 0)) < MIN_CANDIDATE_SCORE:
             continue
-
-        if factors["avg_amount_5"] < MIN_AVG_AMOUNT:
+        if float(factors["avg_amount_5"]) < MIN_AVG_AMOUNT:
             continue
 
         name = str(row.get("name", ""))
         price = float(row.get("price") or 0.0)
         if price <= 0:
-            price = factors["last_close"]
+            price = float(factors["last_close"])
         price = round(price, 2)
 
         buy_low = round(price * 0.985, 2)
         buy_high = round(price * 1.015, 2)
         stop_loss = round(price * 0.95, 2)
 
-        pos_pct = min(0.18 + (factors["score"] - 35) / 100 * 0.12, MAX_POSITION_PCT)
-        pos_pct = round(pos_pct, 3)
+        score_val = float(factors["score"])
+        pos_pct = round(min(0.18 + max(score_val - MIN_CANDIDATE_SCORE, 0.0) / 100.0 * 0.12, MAX_POSITION_PCT), 3)
 
-        reason_parts = []
-        if factors["bullish"]:
-            reason_parts.append("均线多头")
-        if factors["breakout"]:
-            reason_parts.append("量价突破")
-        if factors["vol_ratio"] > 1.3:
-            reason_parts.append(f"量比{factors['vol_ratio']}")
-        if factors["ret_5d"] > 3:
-            reason_parts.append(f"5日涨{factors['ret_5d']}%")
-        reason = " + ".join(reason_parts) if reason_parts else "综合评分靠前"
+        strat_name = str(factors.get("strategy_name", "放量突破"))
+        tags = factors.get("strategy_tags", [])
+        detail_str = " + ".join(tags[:3]) if tags else "多因子共振"
+        reason = f"[{strat_name}] {detail_str}"
 
-        candidates.append({
+        raw_candidates.append({
             "code": code,
             "name": name,
             "price": price,
-            "score": factors["score"],
+            "score": score_val,
+            "strategy": strat_name,
             "reason": reason,
             "buy_range": [buy_low, buy_high],
             "stop_loss": stop_loss,
             "suggest_position_pct": pos_pct,
             "vol_ratio": factors["vol_ratio"],
             "ret_5d": factors["ret_5d"],
-            "avg_amount_5": round(factors["avg_amount_5"] / 1e8, 2),
+            "avg_amount_5": round(float(factors["avg_amount_5"]) / 1e8, 2),
+            "high_risk": False,
+            "auto_buy_allowed": True,
             "factors": factors,
         })
 
-    candidates = sorted(candidates, key=lambda x: x["score"], reverse=True)[:max_n]
-    log(f"有效日线共 {valid_hist_cnt} 只，最终选出 {len(candidates)} 只候选")
-    return candidates
+    diverse_pool: List[Dict[str, Any]] = []
+    seen_codes = set()
+    by_strategy: Dict[str, List[Dict[str, Any]]] = {}
+    for c in sorted(raw_candidates, key=lambda x: x["score"], reverse=True):
+        by_strategy.setdefault(c["strategy"], []).append(c)
+
+    for strat_items in by_strategy.values():
+        top_one = strat_items[0]
+        if top_one["code"] not in seen_codes and len(diverse_pool) < max_n:
+            diverse_pool.append(top_one)
+            seen_codes.add(top_one["code"])
+
+    for c in sorted(raw_candidates, key=lambda x: x["score"], reverse=True):
+        if len(diverse_pool) >= max_n:
+            break
+        if c["code"] not in seen_codes:
+            diverse_pool.append(c)
+            seen_codes.add(c["code"])
+
+    diverse_pool = sorted(diverse_pool, key=lambda x: x["score"], reverse=True)[:max_n]
+    log(f"有效日线共 {valid_hist_cnt} 只，初筛候选 {len(raw_candidates)} 只，开始重点公告排雷...")
+
+    # 取重点候选（最多 20 只）做近 7 天公告排雷，命中高危直接剔除
+    priority_pool = sorted(raw_candidates, key=lambda x: x["score"], reverse=True)[:ANNOUNCEMENT_CHECK_LIMIT]
+    _, excluded, ann_summary = screen_announcements_for_pool(
+        priority_pool,
+        limit=ANNOUNCEMENT_CHECK_LIMIT,
+        lookback_days=ANNOUNCEMENT_LOOKBACK_DAYS,
+    )
+    excluded_codes = {x["code"] for x in excluded}
+    final_candidates = [c for c in diverse_pool if c["code"] not in excluded_codes]
+
+    if len(final_candidates) < max_n:
+        for c in sorted(raw_candidates, key=lambda x: x["score"], reverse=True):
+            if len(final_candidates) >= max_n:
+                break
+            if c["code"] not in excluded_codes and all(x["code"] != c["code"] for x in final_candidates):
+                final_candidates.append(c)
+
+    log(ann_summary["summary_text"])
+    return final_candidates, excluded, ann_summary
 
 
-def build_plan(candidates: List[Dict], data_source: str) -> Dict[str, Any]:
+def build_plan(candidates: List[Dict], excluded: List[Dict], ann_summary: Dict[str, Any], data_source: str) -> Dict[str, Any]:
     now = now_bj()
     return {
         "generated_at": now.isoformat(),
@@ -411,8 +751,11 @@ def build_plan(candidates: List[Dict], data_source: str) -> Dict[str, Any]:
         "capital": TOTAL_CAPITAL,
         "max_single_position_pct": MAX_POSITION_PCT,
         "data_source": data_source,
+        "strategies": [STRATEGY_LABELS.get(k, k) for k in ENABLED_STRATEGIES],
+        "announcement_check": ann_summary,
+        "risk_excluded": excluded,
         "candidates": candidates,
-        "market_note": f"数据源 {data_source}（akshare），仅供学习研究，不构成投资建议",
+        "market_note": f"数据源 {data_source}（akshare），多策略 + 公告高危排雷，仅供学习研究，不构成投资建议",
         "status": "ok" if candidates else "empty",
     }
 
@@ -463,8 +806,8 @@ def main() -> int:
         spot = spot.sort_values("amount", ascending=False).head(CANDIDATE_POOL_LIMIT)
         log(f"深度计算候选池：{len(spot)} 只（数据源：{data_source}）")
 
-        candidates = select_candidates(spot, max_n=5, prefer_sina=prefer_sina)
-        plan = build_plan(candidates, data_source)
+        candidates, excluded, ann_summary = select_candidates(spot, max_n=5, prefer_sina=prefer_sina)
+        plan = build_plan(candidates, excluded, ann_summary, data_source)
         save_json(plan, plan_path)
 
         summary = {
@@ -472,6 +815,7 @@ def main() -> int:
             "source": data_source,
             "count": len(candidates),
             "codes": [c["code"] for c in candidates],
+            "high_risk_excluded_count": len(excluded),
         }
         save_json(summary, DATA_DIR / "last_after_market.json")
         log("盘后选股任务完成")

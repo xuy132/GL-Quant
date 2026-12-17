@@ -2,23 +2,23 @@ name: A-Share Quant Pipeline
 
 on:
   schedule:
-    # 盘后选股：北京时间 16:00 = UTC 08:00
-    - cron: "0 8 * * 1-5"
     # 早盘排雷：北京时间 09:26 = UTC 01:26
     - cron: "26 1 * * 1-5"
-    # 虚拟实盘清算：北京时间 15:05 = UTC 07:05
-    - cron: "5 7 * * 1-5"
+    # 虚拟实盘清算（A股15:30收盘后）：北京时间 15:35 = UTC 07:35
+    - cron: "35 7 * * 1-5"
+    # 盘后选股：北京时间 16:05 = UTC 08:05
+    - cron: "5 8 * * 1-5"
   workflow_dispatch:
     inputs:
       job:
-        description: "手动触发任务"
+        description: "触发任务（morning_check / sim_trader / after_market / all）"
         required: true
         default: "all"
         type: choice
         options:
-          - after_market
           - morning_check
           - sim_trader
+          - after_market
           - all
 
 permissions:
@@ -56,33 +56,31 @@ jobs:
         id: decide
         shell: bash
         run: |
-          UTC_HOUR=$(date -u +%H)
           BJ_TIME=$(TZ=Asia/Shanghai date "+%Y-%m-%d %H:%M:%S")
+          BJ_HM=$(TZ=Asia/Shanghai date +%H%M)
           echo "UTC now: $(date -u)"
-          echo "BJ  now: $BJ_TIME"
+          echo "BJ  now: $BJ_TIME (HM=$BJ_HM)"
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             SELECTED_JOB="${{ github.event.inputs.job }}"
           else
-            case "$UTC_HOUR" in
-              "08") SELECTED_JOB="after_market" ;;
-              "01") SELECTED_JOB="morning_check" ;;
-              "07") SELECTED_JOB="sim_trader" ;;
-              *)
-                echo "未匹配的标准整点小时($UTC_HOUR)，默认执行 after_market"
-                SELECTED_JOB="after_market"
-                ;;
-            esac
+            # 按北京时间区间路由，抗 GitHub Actions 调度延迟
+            # 10#$BJ_HM 避免 08xx / 09xx 被当作八进制报错
+            HM_NUM=$((10#$BJ_HM))
+            if [ "$HM_NUM" -le 929 ]; then
+              SELECTED_JOB="morning_check"
+            elif [ "$HM_NUM" -ge 1530 ] && [ "$HM_NUM" -le 1604 ]; then
+              SELECTED_JOB="sim_trader"
+            elif [ "$HM_NUM" -ge 1605 ]; then
+              SELECTED_JOB="after_market"
+            else
+              echo "当前北京时间($BJ_HM)处于 09:30~15:29 盘中时段，默认跳过自动盘后/清算任务"
+              SELECTED_JOB="none"
+            fi
           fi
 
           echo "Selected job: $SELECTED_JOB"
           echo "job=$SELECTED_JOB" >> "$GITHUB_OUTPUT"
-
-      - name: Run after_market (盘后选股)
-        if: steps.decide.outputs.job == 'after_market' || steps.decide.outputs.job == 'all'
-        shell: bash
-        run: |
-          python scripts/after_market.py
 
       - name: Run morning_check (早盘排雷)
         if: steps.decide.outputs.job == 'morning_check' || steps.decide.outputs.job == 'all'
@@ -90,13 +88,20 @@ jobs:
         run: |
           python scripts/morning_check.py
 
-      - name: Run sim_trader (虚拟实盘)
+      - name: Run sim_trader (虚拟实盘清算)
         if: steps.decide.outputs.job == 'sim_trader' || steps.decide.outputs.job == 'all'
         shell: bash
         run: |
           python scripts/sim_trader.py
 
+      - name: Run after_market (盘后选股)
+        if: steps.decide.outputs.job == 'after_market' || steps.decide.outputs.job == 'all'
+        shell: bash
+        run: |
+          python scripts/after_market.py
+
       - name: Commit & Push data
+        if: steps.decide.outputs.job != 'none'
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

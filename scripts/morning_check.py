@@ -3,7 +3,8 @@
 """
 早盘竞价排雷脚本 (Task B)
 运行时间：每个交易日 09:26 北京时间 (UTC 01:26)
-功能：读取昨日 plan.json，检查名称风险 + 集合竞价开盘涨跌幅（东财优先，限流自动切新浪 stock_zh_a_spot_sina 兜底，必要时历史线降级），输出安全名单
+功能：读取昨日 plan.json，检查近 7 天公告/名称高危信号 + 集合竞价开盘涨跌幅
+      命中高危信号直接剔除且禁买，输出安全名单与横框摘要
 输出：data/morning_check.json
 """
 
@@ -28,9 +29,15 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 BJ = pytz.timezone("Asia/Shanghai")
 
-# 排雷阈值
-LOW_OPEN_THRESHOLD = -3.0   # 低开超过 -3% 剔除
-HIGH_OPEN_THRESHOLD = 7.0   # 高开超过 7% 剔除（追高风险）
+LOW_OPEN_THRESHOLD = -3.0
+HIGH_OPEN_THRESHOLD = 7.0
+ANNOUNCEMENT_CHECK_LIMIT = 20
+ANNOUNCEMENT_LOOKBACK_DAYS = 7
+
+HIGH_RISK_KEYWORDS = [
+    "减持", "立案", "退市", "*ST", "ST",
+    "暂停上市", "风险警示", "留置", "冻结", "违规",
+]
 
 
 def now_bj() -> datetime:
@@ -98,15 +105,8 @@ def _fetch_snapshot_em() -> pd.DataFrame:
     if df is None or df.empty:
         raise RuntimeError("东方财富 stock_zh_a_spot_em 返回空")
     df = df.rename(columns={
-        "代码": "code",
-        "名称": "name",
-        "最新价": "price",
-        "涨跌幅": "pct_chg",
-        "今开": "open",
-        "昨收": "pre_close",
-        "最高": "high",
-        "最低": "low",
-        "成交额": "amount",
+        "代码": "code", "名称": "name", "最新价": "price", "涨跌幅": "pct_chg",
+        "今开": "open", "昨收": "pre_close", "最高": "high", "最低": "low", "成交额": "amount",
     })
     df["code"] = df["code"].map(_clean_code)
     return df
@@ -120,22 +120,14 @@ def _fetch_snapshot_sina() -> pd.DataFrame:
     if df is None or df.empty:
         raise RuntimeError("新浪财经 stock_zh_a_spot_sina 返回空")
     df = df.rename(columns={
-        "代码": "raw_code",
-        "名称": "name",
-        "最新价": "price",
-        "涨跌幅": "pct_chg",
-        "今开": "open",
-        "昨收": "pre_close",
-        "最高": "high",
-        "最低": "low",
-        "成交额": "amount",
+        "代码": "raw_code", "名称": "name", "最新价": "price", "涨跌幅": "pct_chg",
+        "今开": "open", "昨收": "pre_close", "最高": "high", "最低": "low", "成交额": "amount",
     })
     df["code"] = df["raw_code"].map(_clean_code)
     return df
 
 
 def _fetch_fallback_bar_sina(code: str) -> Optional[Dict[str, Any]]:
-    """快照接口均不可用时的最后兜底：通过新浪历史日线接口取最近 2 根日线估算"""
     import akshare as ak
 
     clean = _clean_code(code)
@@ -176,7 +168,6 @@ def _fetch_fallback_bar_sina(code: str) -> Optional[Dict[str, Any]]:
 
 
 def get_auction_snapshot(codes: List[str]) -> Dict[str, Dict[str, Any]]:
-    """获取目标股票的开盘价与涨跌幅快照（东财优先，限流自动切新浪，缺失单票补新浪历史线兜底）"""
     result: Dict[str, Dict[str, Any]] = {}
     target_set = {_clean_code(c) for c in codes if _clean_code(c)}
     if not target_set:
@@ -222,8 +213,7 @@ def get_auction_snapshot(codes: List[str]) -> Dict[str, Dict[str, Any]]:
                 "source": source_used,
             }
 
-    missing_codes = [c for c in target_set if c not in result]
-    for code in missing_codes:
+    for code in [c for c in target_set if c not in result]:
         fb = _fetch_fallback_bar_sina(code)
         if fb is not None:
             result[code] = fb
@@ -231,15 +221,40 @@ def get_auction_snapshot(codes: List[str]) -> Dict[str, Dict[str, Any]]:
     return result
 
 
-def check_name_risks(name: str) -> List[str]:
-    """检查证券简称中的常见风险标识；后续可在此接入公告风险接口"""
-    risks: List[str] = []
-    risk_words = ["ST", "*ST", "退", "暂停", "风险警示"]
+def check_high_risk_signals(code: str, name: str, lookback_days: int = ANNOUNCEMENT_LOOKBACK_DAYS) -> List[str]:
+    """检查名称及近 N 天公告中的高危信号（减持 / 立案 / 退市 / ST 等）"""
+    import akshare as ak
+
+    clean = _clean_code(code)
     upper_name = (name or "").upper()
-    for w in risk_words:
-        if w.upper() in upper_name:
-            risks.append(f"名称含风险标识: {w}")
-    return risks
+    hits: List[str] = []
+
+    for kw in HIGH_RISK_KEYWORDS:
+        if kw.upper() in upper_name:
+            hits.append(f"高危标识({kw})")
+
+    cutoff_date = (now_bj() - timedelta(days=lookback_days)).date()
+    try:
+        fn = getattr(ak, "stock_notice_report", None)
+        if callable(fn):
+            df = safe_ak_call(fn, symbol=clean)
+            if df is not None and not df.empty:
+                title_col = next((c for c in ["公告标题", "标题", "公告名称", "title"] if c in df.columns), None)
+                date_col = next((c for c in ["公告日期", "日期", "发布时间", "date"] if c in df.columns), None)
+                if title_col:
+                    sub = df.copy()
+                    if date_col:
+                        dt_col = pd.to_datetime(sub[date_col], errors="coerce")
+                        sub = sub[dt_col.isna() | (dt_col.dt.date >= cutoff_date)]
+                    for _, r in sub.head(20).iterrows():
+                        title = str(r.get(title_col, "") or "")
+                        for kw in HIGH_RISK_KEYWORDS:
+                            if kw.upper() in title.upper():
+                                hits.append(f"近期公告高危({kw})")
+    except Exception:
+        pass
+
+    return sorted(set(hits))
 
 
 def run_morning_check(plan: Dict[str, Any]) -> Dict[str, Any]:
@@ -252,25 +267,37 @@ def run_morning_check(plan: Dict[str, Any]) -> Dict[str, Any]:
             "rejected": [],
             "safe_count": 0,
             "reject_count": 0,
+            "announcement_check": {
+                "checked_count": 0,
+                "lookback_days": ANNOUNCEMENT_LOOKBACK_DAYS,
+                "high_risk_count": 0,
+                "summary_text": f"已对 0 只重点候选做近期（近 {ANNOUNCEMENT_LOOKBACK_DAYS} 天）公告排雷，未检出减持 / 立案 / 退市等高风险信号。",
+            },
             "status": "no_candidates",
             "note": "昨日无选股计划或非交易日",
         }
 
-    codes = [_clean_code(c.get("code")) for c in candidates if c.get("code")]
-    log(f"待检查标的: {codes}")
+    to_check = candidates[:ANNOUNCEMENT_CHECK_LIMIT]
+    codes = [_clean_code(c.get("code")) for c in to_check if c.get("code")]
+    log(f"待检查标的（最多 {ANNOUNCEMENT_CHECK_LIMIT} 只）: {codes}")
 
     snapshot = get_auction_snapshot(codes)
     safe_list: List[Dict[str, Any]] = []
     rejected: List[Dict[str, Any]] = []
+    high_risk_items: List[str] = []
 
-    for c in candidates:
+    for c in to_check:
         code = _clean_code(c.get("code"))
         name = str(c.get("name", ""))
-        reasons: List[str] = []
-
         snap = snapshot.get(code)
         effective_name = name or (snap.get("name", "") if snap else "")
-        reasons.extend(check_name_risks(effective_name))
+
+        reasons: List[str] = []
+        high_risk_hits = check_high_risk_signals(code, effective_name, lookback_days=ANNOUNCEMENT_LOOKBACK_DAYS)
+        is_high_risk = len(high_risk_hits) > 0 or (c.get("high_risk") is True) or (c.get("auto_buy_allowed") is False)
+        if is_high_risk:
+            reasons.extend(high_risk_hits or ["高危风控拦截"])
+            high_risk_items.append(f"{code} {effective_name}")
 
         if not snap:
             reasons.append("无法获取实时/开盘行情数据")
@@ -278,6 +305,8 @@ def run_morning_check(plan: Dict[str, Any]) -> Dict[str, Any]:
                 "code": code,
                 "name": effective_name,
                 "reject_reasons": reasons,
+                "high_risk": is_high_risk,
+                "auto_buy_allowed": False,
                 "original": c,
             })
             continue
@@ -295,11 +324,13 @@ def run_morning_check(plan: Dict[str, Any]) -> Dict[str, Any]:
                 "name": effective_name,
                 "reject_reasons": reasons,
                 "open_pct": open_pct,
+                "high_risk": is_high_risk,
+                "auto_buy_allowed": False,
                 "snapshot": snap,
                 "original": c,
             })
         else:
-            item = {
+            safe_list.append({
                 **c,
                 "code": code,
                 "name": effective_name,
@@ -307,12 +338,26 @@ def run_morning_check(plan: Dict[str, Any]) -> Dict[str, Any]:
                 "open_price": snap.get("open"),
                 "current_price": snap.get("price"),
                 "snapshot_source": snap.get("source"),
+                "high_risk": False,
+                "auto_buy_allowed": True,
                 "check_time": now_bj().isoformat(),
                 "status": "safe",
-            }
-            safe_list.append(item)
+            })
 
     safe_list = sorted(safe_list, key=lambda x: float(x.get("score") or 0), reverse=True)
+    checked_count = len(to_check)
+    high_risk_count = len(high_risk_items)
+
+    if high_risk_count > 0:
+        summary_text = (
+            f"已对 {checked_count} 只重点候选做近期（近 {ANNOUNCEMENT_LOOKBACK_DAYS} 天）公告排雷，"
+            f"检出 {high_risk_count} 只高危信号并已剔除禁买：{', '.join(high_risk_items)}。"
+        )
+    else:
+        summary_text = (
+            f"已对 {checked_count} 只重点候选做近期（近 {ANNOUNCEMENT_LOOKBACK_DAYS} 天）公告排雷，"
+            f"未检出减持 / 立案 / 退市等高风险信号。"
+        )
 
     return {
         "generated_at": now_bj().isoformat(),
@@ -322,6 +367,12 @@ def run_morning_check(plan: Dict[str, Any]) -> Dict[str, Any]:
         "rejected": rejected,
         "safe_count": len(safe_list),
         "reject_count": len(rejected),
+        "announcement_check": {
+            "checked_count": checked_count,
+            "lookback_days": ANNOUNCEMENT_LOOKBACK_DAYS,
+            "high_risk_count": high_risk_count,
+            "summary_text": summary_text,
+        },
         "status": "ok",
         "thresholds": {
             "low_open": LOW_OPEN_THRESHOLD,
@@ -363,6 +414,7 @@ def main() -> int:
             return 0
 
         save_json(result, out_path)
+        log(result.get("announcement_check", {}).get("summary_text", ""))
         log(f"安全名单 {result.get('safe_count', 0)} 只，剔除 {result.get('reject_count', 0)} 只")
         for s in result.get("safe_list", []):
             log(f"  PASS {s['code']} {s['name']} score={s.get('score')} open_pct={s.get('open_pct')}")

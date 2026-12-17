@@ -7,7 +7,8 @@
   - 维护虚拟账户（初始 10 万）
   - 最多 3 只持仓，单票 ≤ 35%
   - 以损定仓（单笔最大亏损 ≤ 总资金 2%）
-  - 模拟买入：早盘通过标的按当日开盘价成交（佣金万二）
+  - 高危禁买第二道闸门：拦截 morning_check 标记高危/禁买、plan 剔除高危及名称含风险标识标的
+  - 模拟买入：早盘安全名单且非禁买标的按当日【开盘价】成交（扣除佣金）
   - 硬止损 / 移动止盈 / 时间止损 + 沪深300基准曲线记录
 输出：data/portfolio.json
 """
@@ -21,7 +22,7 @@ import time
 import traceback
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 import pandas as pd
 import pytz
@@ -38,13 +39,15 @@ INIT_CAPITAL = 100_000.0
 MAX_HOLDINGS = 3
 MAX_SINGLE_PCT = 0.35          # 单票最大仓位
 MAX_LOSS_PER_TRADE_PCT = 0.02  # 单笔最大亏损占总资金 2%
-COMMISSION_RATE = 0.0002       # 万二
+COMMISSION_RATE = 0.0002       # 佣金万二
 STAMP_TAX = 0.0005             # 印花税（卖出）
 HARD_STOP_PCT = -0.05          # 硬止损 -5%
 TRAILING_TRIGGER = 0.08        # 浮盈达 8% 启动移动止盈
 TRAILING_DRAWDOWN = 0.03       # 从高点回撤 3% 触发
 TIME_STOP_DAYS = 3             # 持仓满 3 个交易日且收益 < 2% 平仓
 TIME_STOP_MIN_RETURN = 0.02
+
+BLOCKED_NAME_KEYWORDS = ("ST", "*ST", "退", "暂停", "风险警示")
 
 # 内存级当日行情缓存
 _BAR_CACHE: Dict[str, Optional[Dict[str, Any]]] = {}
@@ -145,7 +148,7 @@ def init_portfolio() -> Dict[str, Any]:
             "avg_loss": 0.0,
         },
         "updated_at": now_bj().isoformat(),
-        "version": "1.3",
+        "version": "1.4",
     }
 
 
@@ -236,7 +239,7 @@ def _fetch_bar_from_sina_hist(code: str) -> Optional[Dict[str, Any]]:
 
 
 def _fetch_bar_from_sina_spot(code: str) -> Optional[Dict[str, Any]]:
-    """备用兜底 2：从新浪实时行情获取当日快照（akshare >= 1.20.46 使用 stock_zh_a_spot_sina，仅限沪深 A 股）"""
+    """备用兜底 2：从新浪实时行情获取当日快照（沪深 A 股）"""
     import akshare as ak
 
     clean = _clean_code(code)
@@ -334,6 +337,50 @@ def get_hs300_close(date_str: str) -> Optional[float]:
 
     _HS300_CACHE[key] = val
     return val
+
+
+def _collect_blocked_codes(morning: Dict[str, Any], plan: Dict[str, Any]) -> Set[str]:
+    """汇总早盘排雷与盘后选股中已标记高危/禁买的股票代码"""
+    blocked: Set[str] = set()
+    if isinstance(morning, dict):
+        for r in morning.get("rejected", []) or []:
+            code = _clean_code(r.get("code"))
+            if code and (r.get("high_risk") is True or r.get("auto_buy_allowed") is False):
+                blocked.add(code)
+    if isinstance(plan, dict):
+        for r in plan.get("risk_excluded", []) or []:
+            code = _clean_code(r.get("code"))
+            if code:
+                blocked.add(code)
+        for c in plan.get("candidates", []) or []:
+            code = _clean_code(c.get("code"))
+            if code and (c.get("high_risk") is True or c.get("auto_buy_allowed") is False):
+                blocked.add(code)
+    return blocked
+
+
+def _is_buy_blocked(candidate: Dict[str, Any], blocked_codes: Set[str]) -> Optional[str]:
+    """第二道高危禁买闸门：命中禁买返回拦截原因，否则返回 None"""
+    code = _clean_code(candidate.get("code"))
+    name = str(candidate.get("name", "") or "")
+    upper_name = name.upper()
+
+    if not code:
+        return "股票代码为空"
+    if code in blocked_codes:
+        return "命中盘后/早盘高危禁买名单"
+    if candidate.get("high_risk") is True:
+        return "标有高风险标记(high_risk=True)"
+    if candidate.get("auto_buy_allowed") is False:
+        return "标有禁买标记(auto_buy_allowed=False)"
+    if isinstance(candidate.get("risk_keywords"), list) and len(candidate.get("risk_keywords")) > 0:
+        return f"命中高危关键词({','.join(str(x) for x in candidate.get('risk_keywords'))})"
+
+    for kw in BLOCKED_NAME_KEYWORDS:
+        if kw.upper() in upper_name:
+            return f"名称含风险标识({kw})"
+
+    return None
 
 
 def calc_shares(buy_price: float, stop_price: float, total_equity: float) -> int:
@@ -561,7 +608,12 @@ def check_exits(portfolio: Dict[str, Any], date_str: str) -> List[Dict[str, Any]
     return closed_today
 
 
-def try_buy(portfolio: Dict[str, Any], safe_list: List[Dict[str, Any]], date_str: str) -> List[Dict[str, Any]]:
+def try_buy(
+    portfolio: Dict[str, Any],
+    safe_list: List[Dict[str, Any]],
+    date_str: str,
+    blocked_codes: Optional[Set[str]] = None,
+) -> List[Dict[str, Any]]:
     bought: List[Dict[str, Any]] = []
     positions = portfolio.setdefault("positions", [])
     free_slots = MAX_HOLDINGS - len(positions)
@@ -569,19 +621,38 @@ def try_buy(portfolio: Dict[str, Any], safe_list: List[Dict[str, Any]], date_str
         log("持仓已达上限（3只），跳过买入")
         return bought
 
+    blocked = blocked_codes or set()
     held_codes = {_clean_code(p.get("code")) for p in positions}
+
+    allowed_list: List[Dict[str, Any]] = []
+    for c in safe_list:
+        code = _clean_code(c.get("code"))
+        name = str(c.get("name", ""))
+        if not code or code in held_codes:
+            continue
+
+        block_reason = _is_buy_blocked(c, blocked)
+        if block_reason:
+            log(f"  [高危禁买拦截] {code} {name} -> {block_reason}，跳过自动买入")
+            continue
+
+        allowed_list.append(c)
+
     candidates = sorted(
-        [c for c in safe_list if _clean_code(c.get("code")) not in held_codes],
+        allowed_list,
         key=lambda x: _to_float(x.get("score")),
         reverse=True,
     )[:free_slots]
+
+    if not candidates:
+        log("无可买入的安全且非高危标的，跳过开仓")
+        return bought
 
     equity = _to_float(portfolio.get("cash")) + sum(_to_float(p.get("market_value")) for p in positions)
 
     for c in candidates:
         code = _clean_code(c.get("code"))
-        if not code:
-            continue
+        name = str(c.get("name", ""))
 
         bar = get_daily_bar(code, date_str.replace("-", ""))
         if not bar:
@@ -621,7 +692,7 @@ def try_buy(portfolio: Dict[str, Any], safe_list: List[Dict[str, Any]], date_str
 
         pos = {
             "code": code,
-            "name": str(c.get("name", "")),
+            "name": name,
             "shares": shares,
             "buy_price": round(buy_price, 2),
             "stop_loss": round(stop_loss, 2),
@@ -633,13 +704,14 @@ def try_buy(portfolio: Dict[str, Any], safe_list: List[Dict[str, Any]], date_str
             "unrealized_pnl": round((close_p - buy_price) * shares, 2),
             "unrealized_pct": round((close_p / buy_price - 1.0) * 100, 2) if buy_price > 0 else 0.0,
             "score": _to_float(c.get("score")),
+            "strategy": str(c.get("strategy", "")),
             "reason": str(c.get("reason", "")),
         }
         positions.append(pos)
 
         buy_record = {
             "code": code,
-            "name": str(c.get("name", "")),
+            "name": name,
             "side": "buy",
             "shares": shares,
             "price": round(buy_price, 2),
@@ -654,7 +726,7 @@ def try_buy(portfolio: Dict[str, Any], safe_list: List[Dict[str, Any]], date_str
         portfolio.setdefault("all_trades", []).append(buy_record)
         bought.append(buy_record)
 
-        log(f"  买入 {code} {c.get('name', '')} {shares}股 @ {buy_price:.2f} | 成本 {total_cost:.2f}")
+        log(f"  买入 {code} {name} {shares}股 @ {buy_price:.2f} | 成本 {total_cost:.2f}")
         equity = _to_float(portfolio.get("cash")) + sum(_to_float(p.get("market_value")) for p in positions)
 
     return bought
@@ -667,10 +739,15 @@ def run_daily(portfolio: Dict[str, Any]) -> Dict[str, Any]:
     check_exits(portfolio, date_str)
 
     morning = load_json(DATA_DIR / "morning_check.json", {})
+    plan = load_json(DATA_DIR / "plan.json", {})
+    blocked_codes = _collect_blocked_codes(morning, plan)
+    if blocked_codes:
+        log(f"已加载高危禁买名单（{len(blocked_codes)} 只）：{sorted(blocked_codes)}")
+
     safe_list = morning.get("safe_list", []) if isinstance(morning, dict) else []
     if safe_list:
         log(f"早盘安全名单 {len(safe_list)} 只，尝试开仓")
-        try_buy(portfolio, safe_list, date_str)
+        try_buy(portfolio, safe_list, date_str, blocked_codes=blocked_codes)
     else:
         log("无安全名单或未生成，跳过买入")
 
