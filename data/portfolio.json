@@ -1,18 +1,168 @@
 {
-  "updated_at": "2026-12-17T13:47:40+08:00",
+  "updated_at": "2026-12-17T16:07:21.019035+08:00",
   "init_capital": 100000.0,
-  "total_assets": 100000.0,
-  "cash": 100000.0,
-  "total_return_pct": 0.0,
+  "total_assets": 107557.62,
+  "cash": 3113.62,
+  "total_return_pct": 7.56,
   "max_drawdown_pct": 0.0,
-  "positions": [],
-  "all_trades": [],
-  "trades": [],
-  "equity_curve": [],
+  "positions": [
+    {
+      "code": "002467",
+      "name": "二六三",
+      "shares": 5700,
+      "buy_price": 6.06,
+      "stop_loss": 5.76,
+      "entry_date": "2026-12-17",
+      "entry_fee": 6.91,
+      "high_since_entry": 6.77,
+      "last_price": 6.77,
+      "market_value": 38589.0,
+      "unrealized_pnl": 4047.0,
+      "unrealized_pct": 11.72,
+      "score": 67.8,
+      "strategy": "放量突破",
+      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比2.87"
+    },
+    {
+      "code": "603662",
+      "name": "柯力传感",
+      "shares": 500,
+      "buy_price": 61.56,
+      "stop_loss": 60.21,
+      "entry_date": "2026-12-17",
+      "entry_fee": 6.16,
+      "high_since_entry": 66.32,
+      "last_price": 64.99,
+      "market_value": 32495.0,
+      "unrealized_pnl": 1715.0,
+      "unrealized_pct": 5.57,
+      "score": 67.0,
+      "strategy": "放量突破",
+      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.53"
+    },
+    {
+      "code": "603119",
+      "name": "浙江荣泰",
+      "shares": 500,
+      "buy_price": 63.09,
+      "stop_loss": 59.94,
+      "entry_date": "2026-12-17",
+      "entry_fee": 6.31,
+      "high_since_entry": 67.77,
+      "last_price": 66.72,
+      "market_value": 33360.0,
+      "unrealized_pnl": 1815.0,
+      "unrealized_pct": 5.75,
+      "score": 66.8,
+      "strategy": "放量突破",
+      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.46"
+    }
+  ],
+  "all_trades": [
+    {
+      "code": "002467",
+      "name": "二六三",
+      "side": "buy",
+      "shares": 5700,
+      "price": 6.06,
+      "date": "2026-12-17",
+      "fee": 6.91,
+      "cost": 34548.91,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓([放量突破] 均线多头 + 放量突破20日高 + 量比2.87)"
+    },
+    {
+      "code": "603662",
+      "name": "柯力传感",
+      "side": "buy",
+      "shares": 500,
+      "price": 61.56,
+      "date": "2026-12-17",
+      "fee": 6.16,
+      "cost": 30786.16,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓([放量突破] 均线多头 + 放量突破20日高 + 量比1.53)"
+    },
+    {
+      "code": "603119",
+      "name": "浙江荣泰",
+      "side": "buy",
+      "shares": 500,
+      "price": 63.09,
+      "date": "2026-12-17",
+      "fee": 6.31,
+      "cost": 31551.31,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓([放量突破] 均线多头 + 放量突破20日高 + 量比1.46)"
+    }
+  ],
+  "trades": [
+    {
+      "code": "002467",
+      "name": "二六三",
+      "side": "buy",
+      "shares": 5700,
+      "price": 6.06,
+      "date": "2026-12-17",
+      "fee": 6.91,
+      "cost": 34548.91,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓([放量突破] 均线多头 + 放量突破20日高 + 量比2.87)"
+    },
+    {
+      "code": "603662",
+      "name": "柯力传感",
+      "side": "buy",
+      "shares": 500,
+      "price": 61.56,
+      "date": "2026-12-17",
+      "fee": 6.16,
+      "cost": 30786.16,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓([放量突破] 均线多头 + 放量突破20日高 + 量比1.53)"
+    },
+    {
+      "code": "603119",
+      "name": "浙江荣泰",
+      "side": "buy",
+      "shares": 500,
+      "price": 63.09,
+      "date": "2026-12-17",
+      "fee": 6.31,
+      "cost": 31551.31,
+      "pnl": 0.0,
+      "pnl_pct": 0.0,
+      "reason": "早盘安全名单开仓([放量突破] 均线多头 + 放量突破20日高 + 量比1.46)"
+    }
+  ],
+  "equity_curve": [
+    {
+      "date": "2026-12-17",
+      "equity": 107557.62,
+      "benchmark": 100000.0,
+      "cash": 3113.62,
+      "market_value": 104444.0
+    }
+  ],
   "stats": {
-    "win_rate": 0.0,
+    "total_trades": 0,
     "win_trades": 0,
     "loss_trades": 0,
-    "profit_loss_ratio": 0.0
-  }
+    "open_positions": 3,
+    "total_pnl": 0.0,
+    "win_rate": 0.0,
+    "profit_loss_ratio": 0.0,
+    "profit_factor": 0.0,
+    "avg_win": 0.0,
+    "avg_loss": 0.0
+  },
+  "closed_trades": [],
+  "initial_capital": 100000.0,
+  "_hs300_base": 3995.203,
+  "last_trade_date": "2026-12-17"
 }
