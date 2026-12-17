@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-17T16:06:49.602021+08:00",
-  "trade_date": "2026-12-17",
+  "generated_at": "2026-12-18T06:55:15.273366+08:00",
+  "trade_date": "2026-12-18",
   "plan_date": "2026-12-17",
   "safe_list": [
     {
       "code": "002467",
       "name": "二六三",
       "price": 7.45,
-      "score": 67.8,
+      "score": 74.2,
       "strategy": "放量突破",
       "strategy_key": "breakout",
-      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比2.87",
+      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比2.75",
       "buy_range": [
         7.34,
         7.56
       ],
       "stop_loss": 7.08,
-      "suggest_position_pct": 0.166,
-      "vol_ratio": 2.87,
-      "ret_5d": 33.53,
-      "avg_amount_5": 20.59,
+      "suggest_position_pct": 0.176,
+      "vol_ratio": 2.75,
+      "ret_5d": 33.51,
+      "avg_amount_5": 23.95,
       "high_risk": false,
       "auto_buy_allowed": true,
       "factors": {
@@ -28,72 +28,73 @@
         "strategy_tags": [
           "均线多头",
           "放量突破20日高",
-          "量比2.87",
-          "2策略共振+5分"
+          "量比2.75",
+          "3策略共振+10分"
         ],
         "strategy_scores": {
           "breakout": 100.0,
           "pullback": 45.0,
           "oversold": 0.0,
-          "trend_quality": 56.5,
+          "trend_quality": 72.9,
           "money_flow": 85.0,
-          "balanced_multi": 13.0,
-          "low_vol_quality": 29.0,
-          "double_low": 27.9
+          "balanced_multi": 14.0,
+          "low_vol_quality": 39.7,
+          "double_low": 28.3
         },
         "strategy_tags_map": {
           "breakout": [
             "均线多头",
             "放量突破20日高",
-            "量比2.87"
+            "量比2.75"
           ],
           "pullback": [
-            "20日涨53.2%",
+            "20日涨78.2%",
             "守稳MA20"
           ],
           "oversold": [],
           "trend_quality": [
             "趋势向上",
-            "20日+53.2%",
-            "阳线占比68%"
+            "20日+78.2%",
+            "阳线占比74%",
+            "20日回撤-5.7%"
           ],
           "money_flow": [
-            "5日均额20.6亿",
-            "资金代理+7.02亿",
-            "量比2.87"
+            "5日均额24.0亿",
+            "资金代理+8.70亿",
+            "量比2.75"
           ],
           "balanced_multi": [
-            "偏离略高+46.2%",
-            "量比2.87",
-            "均额11.9亿"
+            "偏离略高+55.4%",
+            "量比2.75",
+            "均额14.6亿"
           ],
           "low_vol_quality": [
-            "波动89.4%",
-            "回撤-8.4%",
+            "波动85.4%",
+            "回撤-5.7%",
             "站上MA20"
           ],
           "double_low": [
-            "现价6.77"
+            "现价7.45"
           ]
         },
         "top_strategy_score": 100.0,
-        "other_avg_score": 36.6,
-        "resonance_count": 2,
-        "resonance_bonus": 5.0,
-        "ma5": 5.91,
-        "ma10": 5.21,
-        "ma20": 4.63,
-        "vol_ratio": 2.87,
-        "ret_5d": 33.53,
+        "other_avg_score": 40.7,
+        "resonance_count": 3,
+        "resonance_bonus": 10.0,
+        "ma5": 6.28,
+        "ma10": 5.51,
+        "ma20": 4.8,
+        "vol_ratio": 2.75,
+        "ret_5d": 33.51,
         "breakout": 1.0,
         "bullish": 1.0,
-        "avg_amount_5": 2059482671.8,
-        "money_flow_proxy": 701917526.96,
-        "score": 67.8,
-        "composite_score": 67.8,
-        "last_close": 6.77,
-        "last_high": 6.77,
-        "last_low": 5.58
+        "avg_amount_5": 2395311720.2,
+        "money_flow_proxy": 870396297.85,
+        "score": 74.2,
+        "composite_score": 74.2,
+        "last_close": 7.45,
+        "last_high": 7.45,
+        "last_low": 6.64
       },
       "risk_keywords": [],
       "watch_keywords": [],
@@ -101,26 +102,26 @@
       "open_price": 6.9,
       "current_price": 7.45,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-17T16:06:35.198623+08:00",
+      "check_time": "2026-12-18T06:55:00.870122+08:00",
       "status": "safe"
     },
     {
-      "code": "603662",
-      "name": "柯力传感",
-      "price": 63.38,
-      "score": 67.0,
+      "code": "002268",
+      "name": "电科网安",
+      "price": 26.02,
+      "score": 68.5,
       "strategy": "放量突破",
       "strategy_key": "breakout",
-      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.53",
+      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.80",
       "buy_range": [
-        62.43,
-        64.33
+        25.63,
+        26.41
       ],
-      "stop_loss": 60.21,
-      "suggest_position_pct": 0.165,
-      "vol_ratio": 1.53,
-      "ret_5d": 18.68,
-      "avg_amount_5": 14.41,
+      "stop_loss": 24.72,
+      "suggest_position_pct": 0.167,
+      "vol_ratio": 1.8,
+      "ret_5d": 11.2,
+      "avg_amount_5": 35.51,
       "high_risk": false,
       "auto_buy_allowed": true,
       "factors": {
@@ -129,98 +130,99 @@
         "strategy_tags": [
           "均线多头",
           "放量突破20日高",
-          "量比1.53",
+          "量比1.80",
           "2策略共振+5分"
         ],
         "strategy_scores": {
-          "breakout": 99.4,
+          "breakout": 100.0,
           "pullback": 45.0,
           "oversold": 0.0,
-          "trend_quality": 51.8,
-          "money_flow": 71.1,
-          "balanced_multi": 47.5,
-          "low_vol_quality": 20.1,
-          "double_low": 11.0
+          "trend_quality": 58.9,
+          "money_flow": 88.7,
+          "balanced_multi": 28.2,
+          "low_vol_quality": 27.1,
+          "double_low": 22.6
         },
         "strategy_tags_map": {
           "breakout": [
             "均线多头",
             "放量突破20日高",
-            "量比1.53"
+            "量比1.80"
           ],
           "pullback": [
-            "20日涨37.2%",
+            "20日涨109.7%",
             "守稳MA20"
           ],
           "oversold": [],
           "trend_quality": [
             "趋势向上",
-            "20日+37.2%",
-            "阳线占比58%"
+            "20日+109.7%",
+            "阳线占比74%"
           ],
           "money_flow": [
-            "5日均额14.4亿",
-            "资金代理+2.84亿",
-            "量比1.53"
+            "5日均额35.5亿",
+            "资金代理+3.44亿",
+            "量比1.80"
           ],
           "balanced_multi": [
-            "偏离略高+18.8%",
-            "量比1.53",
-            "10日+14.7%",
-            "均额9.9亿"
+            "偏离略高+48.0%",
+            "量比1.80",
+            "均额32.3亿"
           ],
           "low_vol_quality": [
-            "波动92.4%",
-            "回撤-14.7%",
+            "波动92.1%",
+            "回撤-9.4%",
             "站上MA20"
           ],
-          "double_low": []
+          "double_low": [
+            "现价26.02"
+          ]
         },
-        "top_strategy_score": 99.4,
-        "other_avg_score": 35.2,
+        "top_strategy_score": 100.0,
+        "other_avg_score": 38.6,
         "resonance_count": 2,
         "resonance_bonus": 5.0,
-        "ma5": 62.35,
-        "ma10": 57.76,
-        "ma20": 54.72,
-        "vol_ratio": 1.53,
-        "ret_5d": 18.68,
+        "ma5": 24.66,
+        "ma10": 22.52,
+        "ma20": 17.58,
+        "vol_ratio": 1.8,
+        "ret_5d": 11.2,
         "breakout": 1.0,
         "bullish": 1.0,
-        "avg_amount_5": 1441295755.8,
-        "money_flow_proxy": 284296056.38,
-        "score": 67.0,
-        "composite_score": 67.0,
-        "last_close": 64.99,
-        "last_high": 66.32,
-        "last_low": 61.39
+        "avg_amount_5": 3551359447.4,
+        "money_flow_proxy": 344331884.6,
+        "score": 68.5,
+        "composite_score": 68.5,
+        "last_close": 26.02,
+        "last_high": 26.02,
+        "last_low": 23.01
       },
       "risk_keywords": [],
       "watch_keywords": [],
-      "open_pct": -2.29,
-      "open_price": 63.5,
-      "current_price": 63.38,
+      "open_pct": -0.51,
+      "open_price": 23.53,
+      "current_price": 26.02,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-17T16:06:38.799490+08:00",
+      "check_time": "2026-12-18T06:55:04.470944+08:00",
       "status": "safe"
     },
     {
-      "code": "603119",
-      "name": "浙江荣泰",
-      "price": 67.55,
-      "score": 66.8,
+      "code": "002364",
+      "name": "中恒电气",
+      "price": 27.46,
+      "score": 67.8,
       "strategy": "放量突破",
       "strategy_key": "breakout",
-      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.46",
+      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比2.22",
       "buy_range": [
-        66.54,
-        68.56
+        27.05,
+        27.87
       ],
-      "stop_loss": 64.17,
-      "suggest_position_pct": 0.165,
-      "vol_ratio": 1.46,
-      "ret_5d": 21.42,
-      "avg_amount_5": 17.66,
+      "stop_loss": 26.09,
+      "suggest_position_pct": 0.166,
+      "vol_ratio": 2.22,
+      "ret_5d": 26.49,
+      "avg_amount_5": 14.35,
       "high_risk": false,
       "auto_buy_allowed": true,
       "factors": {
@@ -229,97 +231,100 @@
         "strategy_tags": [
           "均线多头",
           "放量突破20日高",
-          "量比1.46",
+          "量比2.22",
           "2策略共振+5分"
         ],
         "strategy_scores": {
-          "breakout": 98.4,
+          "breakout": 100.0,
           "pullback": 45.0,
           "oversold": 0.0,
-          "trend_quality": 49.4,
-          "money_flow": 82.5,
-          "balanced_multi": 46.3,
-          "low_vol_quality": 18.4,
-          "double_low": 11.0
+          "trend_quality": 47.1,
+          "money_flow": 79.0,
+          "balanced_multi": 30.5,
+          "low_vol_quality": 17.3,
+          "double_low": 37.4
         },
         "strategy_tags_map": {
           "breakout": [
             "均线多头",
             "放量突破20日高",
-            "量比1.46"
+            "量比2.22"
           ],
           "pullback": [
-            "20日涨29.5%",
+            "20日涨24.9%",
             "守稳MA20"
           ],
           "oversold": [],
           "trend_quality": [
             "趋势向上",
-            "20日+29.5%"
+            "20日+24.9%"
           ],
           "money_flow": [
-            "5日均额17.7亿",
-            "资金代理+5.07亿",
-            "量比1.46"
+            "5日均额14.4亿",
+            "资金代理+3.62亿",
+            "量比2.22"
           ],
           "balanced_multi": [
-            "偏离略高+22.5%",
-            "量比1.46",
-            "10日+13.6%",
-            "均额14.2亿"
+            "偏离略高+22.7%",
+            "量比2.22",
+            "10日+17.8%",
+            "均额8.5亿"
           ],
           "low_vol_quality": [
-            "波动104.9%",
-            "回撤-14.6%",
+            "波动82.3%",
+            "回撤-9.8%",
             "站上MA20"
           ],
-          "double_low": []
+          "double_low": [
+            "60日回撤-27.1%",
+            "现价27.46"
+          ]
         },
-        "top_strategy_score": 98.4,
-        "other_avg_score": 36.1,
+        "top_strategy_score": 100.0,
+        "other_avg_score": 36.6,
         "resonance_count": 2,
         "resonance_bonus": 5.0,
-        "ma5": 57.82,
-        "ma10": 56.08,
-        "ma20": 54.47,
-        "vol_ratio": 1.46,
-        "ret_5d": 21.42,
+        "ma5": 24.86,
+        "ma10": 23.21,
+        "ma20": 22.37,
+        "vol_ratio": 2.22,
+        "ret_5d": 26.49,
         "breakout": 1.0,
         "bullish": 1.0,
-        "avg_amount_5": 1765976056.0,
-        "money_flow_proxy": 507483838.4,
-        "score": 66.8,
-        "composite_score": 66.8,
-        "last_close": 66.72,
-        "last_high": 67.77,
-        "last_low": 61.88
+        "avg_amount_5": 1435332944.2,
+        "money_flow_proxy": 362310674.08,
+        "score": 67.8,
+        "composite_score": 67.8,
+        "last_close": 27.46,
+        "last_high": 27.78,
+        "last_low": 25.21
       },
       "risk_keywords": [],
       "watch_keywords": [],
       "open_pct": 0.0,
-      "open_price": 66.72,
-      "current_price": 67.55,
+      "open_price": 25.73,
+      "current_price": 27.46,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-17T16:06:42.400394+08:00",
+      "check_time": "2026-12-18T06:55:08.071747+08:00",
       "status": "safe"
     },
     {
-      "code": "002472",
-      "name": "双环传动",
-      "price": 49.16,
-      "score": 65.5,
+      "code": "603728",
+      "name": "鸣志电器",
+      "price": 66.5,
+      "score": 65.7,
       "strategy": "放量突破",
       "strategy_key": "breakout",
-      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 2策略共振+5分",
+      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.41",
       "buy_range": [
-        48.42,
-        49.9
+        65.5,
+        67.5
       ],
-      "stop_loss": 46.7,
+      "stop_loss": 63.17,
       "suggest_position_pct": 0.163,
-      "vol_ratio": 1.3,
-      "ret_5d": 18.98,
-      "avg_amount_5": 20.0,
+      "vol_ratio": 1.41,
+      "ret_5d": 27.03,
+      "avg_amount_5": 8.44,
       "high_risk": false,
       "auto_buy_allowed": true,
       "factors": {
@@ -328,195 +333,187 @@
         "strategy_tags": [
           "均线多头",
           "放量突破20日高",
+          "量比1.41",
           "2策略共振+5分"
         ],
         "strategy_scores": {
-          "breakout": 96.2,
+          "breakout": 97.8,
           "pullback": 45.0,
           "oversold": 0.0,
-          "trend_quality": 49.4,
-          "money_flow": 80.6,
-          "balanced_multi": 36.5,
-          "low_vol_quality": 21.0,
-          "double_low": 16.0
+          "trend_quality": 54.2,
+          "money_flow": 72.2,
+          "balanced_multi": 32.1,
+          "low_vol_quality": 21.8,
+          "double_low": 11.0
         },
         "strategy_tags_map": {
           "breakout": [
             "均线多头",
-            "放量突破20日高"
+            "放量突破20日高",
+            "量比1.41"
           ],
           "pullback": [
-            "20日涨33.6%",
+            "20日涨39.4%",
             "守稳MA20"
           ],
           "oversold": [],
           "trend_quality": [
             "趋势向上",
-            "20日+33.6%"
+            "20日+39.4%",
+            "阳线占比63%"
           ],
           "money_flow": [
-            "5日均额20.0亿",
-            "资金代理+5.47亿",
-            "量比1.30"
+            "5日均额8.4亿",
+            "资金代理+3.16亿",
+            "量比1.41"
           ],
           "balanced_multi": [
-            "偏离略高+22.8%",
-            "量比1.30",
-            "均额15.8亿"
+            "偏离略高+26.2%",
+            "量比1.41",
+            "均额6.0亿"
           ],
           "low_vol_quality": [
-            "波动78.6%",
-            "回撤-9.3%",
+            "波动91.8%",
+            "回撤-12.8%",
             "站上MA20"
           ],
           "double_low": []
         },
-        "top_strategy_score": 96.2,
-        "other_avg_score": 35.5,
+        "top_strategy_score": 97.8,
+        "other_avg_score": 33.8,
         "resonance_count": 2,
         "resonance_bonus": 5.0,
-        "ma5": 44.5,
-        "ma10": 42.58,
-        "ma20": 40.52,
-        "vol_ratio": 1.3,
-        "ret_5d": 18.98,
+        "ma5": 57.5,
+        "ma10": 54.41,
+        "ma20": 52.7,
+        "vol_ratio": 1.41,
+        "ret_5d": 27.03,
         "breakout": 1.0,
         "bullish": 1.0,
-        "avg_amount_5": 2000218155.4,
-        "money_flow_proxy": 546763011.79,
-        "score": 65.5,
-        "composite_score": 65.5,
-        "last_close": 49.78,
-        "last_high": 49.78,
-        "last_low": 46.16
+        "avg_amount_5": 844071139.4,
+        "money_flow_proxy": 316003252.0,
+        "score": 65.7,
+        "composite_score": 65.7,
+        "last_close": 66.5,
+        "last_high": 66.5,
+        "last_low": 61.65
       },
       "risk_keywords": [],
       "watch_keywords": [],
-      "open_pct": -0.36,
-      "open_price": 49.6,
-      "current_price": 49.16,
+      "open_pct": 3.49,
+      "open_price": 62.56,
+      "current_price": 66.5,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-17T16:06:49.601968+08:00",
+      "check_time": "2026-12-18T06:55:11.672528+08:00",
+      "status": "safe"
+    },
+    {
+      "code": "002009",
+      "name": "天奇股份",
+      "price": 17.46,
+      "score": 65.7,
+      "strategy": "放量突破",
+      "strategy_key": "breakout",
+      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.34",
+      "buy_range": [
+        17.2,
+        17.72
+      ],
+      "stop_loss": 16.59,
+      "suggest_position_pct": 0.163,
+      "vol_ratio": 1.34,
+      "ret_5d": 14.42,
+      "avg_amount_5": 6.47,
+      "high_risk": false,
+      "auto_buy_allowed": true,
+      "factors": {
+        "strategy_key": "breakout",
+        "strategy_name": "放量突破",
+        "strategy_tags": [
+          "均线多头",
+          "放量突破20日高",
+          "量比1.34",
+          "2策略共振+5分"
+        ],
+        "strategy_scores": {
+          "breakout": 91.2,
+          "pullback": 40.0,
+          "oversold": 0.0,
+          "trend_quality": 54.2,
+          "money_flow": 69.4,
+          "balanced_multi": 56.5,
+          "low_vol_quality": 21.8,
+          "double_low": 59.7
+        },
+        "strategy_tags_map": {
+          "breakout": [
+            "均线多头",
+            "放量突破20日高",
+            "量比1.34"
+          ],
+          "pullback": [
+            "20日涨22.7%",
+            "守稳MA20"
+          ],
+          "oversold": [],
+          "trend_quality": [
+            "趋势向上",
+            "20日+22.7%",
+            "阳线占比63%"
+          ],
+          "money_flow": [
+            "5日均额6.5亿",
+            "资金代理+1.11亿",
+            "量比1.34"
+          ],
+          "balanced_multi": [
+            "偏离略高+13.5%",
+            "量比1.34",
+            "10日+9.5%",
+            "均额4.5亿"
+          ],
+          "low_vol_quality": [
+            "波动77.7%",
+            "回撤-11.9%",
+            "站上MA20"
+          ],
+          "double_low": [
+            "60日回撤-15.4%",
+            "现价17.46"
+          ]
+        },
+        "top_strategy_score": 91.2,
+        "other_avg_score": 43.1,
+        "resonance_count": 2,
+        "resonance_bonus": 5.0,
+        "ma5": 16.32,
+        "ma10": 15.71,
+        "ma20": 15.39,
+        "vol_ratio": 1.34,
+        "ret_5d": 14.42,
+        "breakout": 1.0,
+        "bullish": 1.0,
+        "avg_amount_5": 646980300.8,
+        "money_flow_proxy": 111447845.6,
+        "score": 65.7,
+        "composite_score": 65.7,
+        "last_close": 17.46,
+        "last_high": 18.87,
+        "last_low": 17.33
+      },
+      "risk_keywords": [],
+      "watch_keywords": [],
+      "open_pct": 2.07,
+      "open_price": 17.78,
+      "current_price": 17.46,
+      "snapshot_source": "sina_spot",
+      "check_time": "2026-12-18T06:55:15.273302+08:00",
       "status": "safe"
     }
   ],
-  "rejected": [
-    {
-      "code": "002086",
-      "name": "东方海洋",
-      "reject_reasons": [
-        "大幅低开 -4.3% ≤ -3.0%"
-      ],
-      "open_pct": -4.3,
-      "high_risk": false,
-      "auto_buy_allowed": false,
-      "snapshot": {
-        "name": "东方海洋",
-        "price": 6.76,
-        "open": 6.68,
-        "pre_close": 6.98,
-        "open_pct": -4.3,
-        "pct_chg": -3.152,
-        "amount": 4090103244.0,
-        "source": "sina_spot"
-      },
-      "original": {
-        "code": "002086",
-        "name": "东方海洋",
-        "price": 6.76,
-        "score": 66.1,
-        "strategy": "放量突破",
-        "strategy_key": "breakout",
-        "reason": "[放量突破] 均线多头 + 放量突破20日高 + 2策略共振+5分",
-        "buy_range": [
-          6.66,
-          6.86
-        ],
-        "stop_loss": 6.42,
-        "suggest_position_pct": 0.164,
-        "vol_ratio": 1.03,
-        "ret_5d": 12.76,
-        "avg_amount_5": 42.72,
-        "high_risk": false,
-        "auto_buy_allowed": true,
-        "factors": {
-          "strategy_key": "breakout",
-          "strategy_name": "放量突破",
-          "strategy_tags": [
-            "均线多头",
-            "放量突破20日高",
-            "2策略共振+5分"
-          ],
-          "strategy_scores": {
-            "breakout": 92.4,
-            "pullback": 45.0,
-            "oversold": 0.0,
-            "trend_quality": 58.9,
-            "money_flow": 90.1,
-            "balanced_multi": 30.1,
-            "low_vol_quality": 25.2,
-            "double_low": 48.2
-          },
-          "strategy_tags_map": {
-            "breakout": [
-              "均线多头",
-              "放量突破20日高"
-            ],
-            "pullback": [
-              "20日涨87.1%",
-              "守稳MA20"
-            ],
-            "oversold": [],
-            "trend_quality": [
-              "趋势向上",
-              "20日+87.1%",
-              "阳线占比74%"
-            ],
-            "money_flow": [
-              "5日均额42.7亿",
-              "资金代理+5.37亿"
-            ],
-            "balanced_multi": [
-              "偏离略高+36.4%",
-              "量比1.03",
-              "均额40.3亿"
-            ],
-            "low_vol_quality": [
-              "波动115.1%",
-              "回撤-10.9%",
-              "站上MA20"
-            ],
-            "double_low": [
-              "60日回撤-4.1%",
-              "现价6.98"
-            ]
-          },
-          "top_strategy_score": 92.4,
-          "other_avg_score": 42.5,
-          "resonance_count": 2,
-          "resonance_bonus": 5.0,
-          "ma5": 6.57,
-          "ma10": 5.96,
-          "ma20": 5.12,
-          "vol_ratio": 1.03,
-          "ret_5d": 12.76,
-          "breakout": 1.0,
-          "bullish": 1.0,
-          "avg_amount_5": 4272483615.8,
-          "money_flow_proxy": 536728936.31,
-          "score": 66.1,
-          "composite_score": 66.1,
-          "last_close": 6.98,
-          "last_high": 7.28,
-          "last_low": 6.31
-        },
-        "risk_keywords": [],
-        "watch_keywords": []
-      }
-    }
-  ],
-  "safe_count": 4,
-  "reject_count": 1,
+  "rejected": [],
+  "safe_count": 5,
+  "reject_count": 0,
   "announcement_check": {
     "checked_count": 5,
     "lookback_days": 7,
