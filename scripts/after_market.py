@@ -2,10 +2,10 @@
 # -*- coding: utf-8 -*-
 """
 盘后选股计划脚本 (Task A)
-运行时间：每个交易日 16:00 北京时间 (UTC 08:00)
 功能：全市场过滤（东财优先，限流自动切新浪 stock_zh_a_spot_sina 兜底）
-      + 多策略打分与综合评分（放量突破 / 缩量回踩 / 超跌反转 / 趋势质量 / 资金热度）
+      + 8 策略打分与综合评分（放量突破 / 缩量回踩 / 超跌反转 / 趋势质量 / 资金热度 / 均衡多因子 / 低波质量 / 双低选股）
       + 按综合分降序、达标才进计划（不强求每个策略硬凑一只）
+      + 输出各策略独立选股分组 strategy_groups（每策略最多保留前 20 只，空则 []）
       + 重点候选近 7 天公告高危排雷（命中默认剔除，输出横框摘要）
 输出：data/plan.json、data/last_after_market.json
 """
@@ -37,11 +37,12 @@ MAX_POSITION_PCT = 0.30
 MIN_AVG_AMOUNT = 80_000_000
 LOOKBACK_DAYS = 60
 CANDIDATE_POOL_LIMIT = 200
+STRATEGY_GROUP_MAX_ITEMS = 20
 
-# 综合分入围门槛与弱市兜底微调阈值（最多下调 5 分，不强行凑满 5 只）
 MIN_COMPOSITE_SCORE = 62.0
 FALLBACK_COMPOSITE_SCORE = 57.0
 STRONG_STRATEGY_THRESHOLD = 65.0
+STRATEGY_PICK_THRESHOLD = 65.0
 
 ANNOUNCEMENT_CHECK_LIMIT = 20
 ANNOUNCEMENT_LOOKBACK_DAYS = 7
@@ -59,6 +60,9 @@ ENABLED_STRATEGIES = [
     "oversold",
     "trend_quality",
     "money_flow",
+    "balanced_multi",
+    "low_vol_quality",
+    "double_low",
 ]
 
 STRATEGY_LABELS = {
@@ -67,6 +71,9 @@ STRATEGY_LABELS = {
     "oversold": "超跌反转",
     "trend_quality": "趋势质量",
     "money_flow": "资金热度",
+    "balanced_multi": "均衡多因子",
+    "low_vol_quality": "低波质量",
+    "double_low": "双低选股",
 }
 
 _HIST_ERR_LOGGED = 0
@@ -117,6 +124,14 @@ def _to_prefix_symbol(code: str) -> str:
 
 def _to_float_series(series: pd.Series, default: float = 0.0) -> pd.Series:
     return pd.to_numeric(series, errors="coerce").fillna(default)
+
+
+def _to_float(val: Any, default: float = 0.0) -> float:
+    try:
+        v = float(val)
+        return default if (np.isnan(v) or np.isinf(v)) else v
+    except Exception:
+        return default
 
 
 def _match_keywords(text: str, keywords: List[str]) -> List[str]:
@@ -222,12 +237,12 @@ def screen_announcements_for_pool(
     high_risk_count = len(excluded)
     if high_risk_count > 0:
         summary_text = (
-            f"已对 {checked_count} 只重点候选做近期（近 {lookback_days} 天）公告排雷，"
+            f"已对盘后选股计划池内 {checked_count} 只重点候选做近期（近 {lookback_days} 天）公告排雷，"
             f"检出 {high_risk_count} 只高危信号并已剔除禁买：{', '.join(risk_items_desc)}。"
         )
     else:
         summary_text = (
-            f"已对 {checked_count} 只重点候选做近期（近 {lookback_days} 天）公告排雷，"
+            f"已对盘后选股计划池内 {checked_count} 只重点候选做近期（近 {lookback_days} 天）公告排雷，"
             f"未检出减持 / 立案 / 退市等高风险信号。"
         )
 
@@ -485,6 +500,11 @@ def _score_pullback(close: pd.Series, low: pd.Series, volume: pd.Series,
 
 
 def _score_oversold(close: pd.Series, high: pd.Series, low: pd.Series, volume: pd.Series) -> Tuple[float, List[str]]:
+    """
+    改进后：超跌反转
+    仅在近5日跌幅 <= -5.0% 或近10日跌幅 <= -10.0% 时判定为急跌超跌，
+    并按实际跌得更深的时间窗口展示对应跌幅标签。
+    """
     last_close = float(close.iloc[-1])
     last_high = float(high.iloc[-1])
     last_low = float(low.iloc[-1])
@@ -499,22 +519,32 @@ def _score_oversold(close: pd.Series, high: pd.Series, low: pd.Series, volume: p
 
     s = 0.0
     tags: List[str] = []
-    if ret_5d <= -4.0 or ret_10d <= -7.0:
-        s += min(abs(min(ret_5d, ret_10d * 0.7)) * 3.0, 35.0)
-        tags.append(f"5日跌{ret_5d:.1f}%")
-    if drawdown_20 <= -10.0:
-        s += min(abs(drawdown_20) * 1.2, 25.0)
+    has_5d_drop = ret_5d <= -5.0
+    has_10d_drop = ret_10d <= -10.0
+    has_sharp_drop = has_5d_drop or has_10d_drop
+
+    if has_sharp_drop:
+        if has_5d_drop and (not has_10d_drop or abs(ret_5d) >= abs(ret_10d) * 0.8):
+            drop_mag = abs(ret_5d)
+            tags.append(f"5日跌{ret_5d:.1f}%")
+        else:
+            drop_mag = abs(ret_10d) * 0.75
+            tags.append(f"10日跌{ret_10d:.1f}%")
+        s += min(drop_mag * 2.8, 36.0)
+
+    if drawdown_20 <= -12.0 and has_sharp_drop:
+        s += min((abs(drawdown_20) - 8.0) * 1.1, 24.0)
         tags.append(f"较20日高回撤{drawdown_20:.1f}%")
-    if day_ret > -0.5 and ret_5d < -3.0:
-        s += 20.0
+    if has_sharp_drop and day_ret > -0.8:
+        s += 18.0
         tags.append("止跌企稳")
-    if lower_shadow >= 0.45:
+    if lower_shadow >= 0.50 and has_sharp_drop:
         s += 10.0
         tags.append("下影探底")
-    if vol_ratio >= 1.15:
+    if vol_ratio >= 1.20 and has_sharp_drop:
         s += 10.0
         tags.append("承接放量")
-    return round(min(s, 100.0), 1), tags
+    return round(max(0.0, min(s, 96.0)), 1), tags
 
 
 def _score_trend_quality(close: pd.Series, ma10: float, ma20: float) -> Tuple[float, List[str]]:
@@ -531,20 +561,20 @@ def _score_trend_quality(close: pd.Series, ma10: float, ma20: float) -> Tuple[fl
     s = 0.0
     tags: List[str] = []
     if above_ma20:
-        s += 25.0
+        s += 22.0
         tags.append("趋势向上")
     if ret_20d > 0:
-        s += min(ret_20d * 1.6, 25.0)
+        s += min(ret_20d * 1.4, 24.0)
         tags.append(f"20日+{ret_20d:.1f}%")
-    s += max(0.0, (pos_days_ratio - 0.4) * 50.0)
+    s += max(0.0, (pos_days_ratio - 0.45) * 45.0)
     if pos_days_ratio >= 0.55:
         tags.append(f"阳线占比{pos_days_ratio * 100:.0f}%")
     if abs(max_dd_20) <= 8.0:
-        s += 15.0
+        s += 14.0
         tags.append(f"20日回撤{max_dd_20:.1f}%")
     if vol_20 <= 45.0:
-        s += 10.0
-    return round(min(s, 100.0), 1), tags
+        s += 8.0
+    return round(max(0.0, min(s, 95.0)), 1), tags
 
 
 def _score_money_flow(close: pd.Series, volume: pd.Series, amount: pd.Series, vol_ratio: float) -> Tuple[float, List[str]]:
@@ -569,9 +599,123 @@ def _score_money_flow(close: pd.Series, volume: pd.Series, amount: pd.Series, vo
     return round(min(s, 100.0), 1), tags
 
 
-def calc_factors(hist: pd.DataFrame) -> Dict[str, Any]:
+def _score_balanced_multi(close: pd.Series, ma10: float, ma20: float, vol_ratio: float, amount: pd.Series) -> Tuple[float, List[str]]:
+    """均衡多因子：适度基础分 + 收紧子项得分，拉开区分度"""
+    last_close = float(close.iloc[-1])
+    ret_10d = float((last_close / close.iloc[-11] - 1.0) * 100.0) if len(close) >= 11 and close.iloc[-11] > 0 else 0.0
+    avg_amt_10 = float(amount.tail(10).mean())
+    rets_20 = close.tail(20).pct_change().dropna()
+    ann_vol = float(rets_20.std() * np.sqrt(252) * 100.0) if len(rets_20) > 1 else 45.0
+
+    s = 4.0
+    tags: List[str] = []
+
+    if ma20 > 0:
+        bias_20 = (last_close / ma20 - 1.0) * 100.0
+        if -1.0 <= bias_20 <= 12.0:
+            trend_pts = 26.0 - abs(bias_20 - 4.0) * 1.5
+            s += max(4.0, min(26.0, trend_pts))
+            tags.append(f"MA20偏离{bias_20:+.1f}%")
+        elif bias_20 > 12.0:
+            s += max(2.0, 14.0 - (bias_20 - 12.0) * 0.9)
+            tags.append(f"偏离略高{bias_20:+.1f}%")
+
+    vol_dist = abs(vol_ratio - 1.35)
+    vol_pts = max(0.0, 22.0 - vol_dist * 15.0)
+    s += min(22.0, vol_pts)
+    tags.append(f"量比{vol_ratio:.2f}")
+
+    if -5.0 <= ret_10d <= 20.0:
+        mom_pts = 18.0 - abs(ret_10d - 6.0) * 1.0
+        s += max(0.0, min(18.0, mom_pts))
+        tags.append(f"10日{ret_10d:+.1f}%")
+
+    liq_pts = min(7.0, max(0.0, (avg_amt_10 / 1e8 - 1.0) * 1.0))
+    vol_calm_pts = max(0.0, min(8.0, (52.0 - ann_vol) * 0.25))
+    s += liq_pts + vol_calm_pts
+    if avg_amt_10 >= MIN_AVG_AMOUNT:
+        tags.append(f"均额{avg_amt_10 / 1e8:.1f}亿")
+
+    return round(max(0.0, min(s, 88.0)), 1), tags
+
+
+def _score_low_vol_quality(close: pd.Series, ma20: float) -> Tuple[float, List[str]]:
+    """低波质量：低基础分 + 波动率与回撤连续计分"""
+    window_20 = close.tail(20)
+    rets_20 = window_20.pct_change().dropna()
+    ann_vol = float(rets_20.std() * np.sqrt(252) * 100.0) if len(rets_20) > 1 else 60.0
+    rolling_max = window_20.cummax()
+    max_dd_20 = abs(float(((window_20 / rolling_max) - 1.0).min() * 100.0)) if len(window_20) > 0 else 20.0
+    pos_ratio = float((rets_20 > 0).mean()) if len(rets_20) > 0 else 0.5
+    last_close = float(close.iloc[-1])
+
+    s = 2.0
+    tags: List[str] = []
+
+    vol_score = max(0.0, min(32.0, (42.0 - ann_vol) * 1.35))
+    s += vol_score
+    tags.append(f"波动{ann_vol:.1f}%")
+
+    dd_score = max(0.0, min(28.0, (10.0 - max_dd_20) * 3.4))
+    s += dd_score
+    tags.append(f"回撤-{max_dd_20:.1f}%")
+
+    if ma20 > 0 and last_close >= ma20:
+        s += 14.0
+        tags.append("站上MA20")
+    elif ma20 > 0 and last_close >= ma20 * 0.97:
+        s += 5.0
+    pos_score = max(0.0, min(10.0, (pos_ratio - 0.45) * 32.0))
+    s += pos_score
+
+    return round(max(0.0, min(s, 88.0)), 1), tags
+
+
+def _score_double_low(close: pd.Series, high: pd.Series, spot_row: Optional[Dict[str, Any]] = None) -> Tuple[float, List[str]]:
+    """双低选股：相对高位适度回撤 + 估值/换手低热度 + 适中价格"""
+    spot_row = spot_row or {}
+    last_close = float(close.iloc[-1])
+    high_60 = float(high.tail(60).max()) if len(high) >= 20 else float(high.max())
+    dd_60 = ((last_close / high_60) - 1.0) * 100.0 if high_60 > 0 else 0.0
+
+    pe = _to_float(spot_row.get("pe"), 0.0)
+    turnover = _to_float(spot_row.get("turnover"), 0.0)
+
+    s = 6.0
+    tags: List[str] = []
+
+    if -35.0 <= dd_60 <= -3.0:
+        low_pos_score = max(4.0, 34.0 - abs(dd_60 + 14.0) * 1.4)
+        s += low_pos_score
+        tags.append(f"60日回撤{dd_60:.1f}%")
+    elif dd_60 < -35.0:
+        s += max(0.0, 12.0 - (abs(dd_60) - 35.0) * 0.6)
+        tags.append(f"深度回撤{dd_60:.1f}%")
+
+    if 0.0 < pe <= 35.0:
+        pe_score = max(5.0, 32.0 - pe * 0.75)
+        s += pe_score
+        tags.append(f"PE {pe:.1f}")
+    elif 0.0 < turnover <= 8.0:
+        to_score = max(4.0, 28.0 - turnover * 3.0)
+        s += to_score
+        tags.append(f"换手{turnover:.1f}%")
+    else:
+        s += 5.0
+
+    if 3.0 <= last_close <= 28.0:
+        price_score = max(6.0, 20.0 - abs(last_close - 12.0) * 0.6)
+        s += price_score
+        tags.append(f"现价{last_close:.2f}")
+    elif last_close <= 60.0:
+        s += 5.0
+
+    return round(max(0.0, min(s, 92.0)), 1), tags
+
+
+def calc_factors(hist: pd.DataFrame, spot_row: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
-    计算 5 大策略单项得分，并合成综合分：
+    计算 8 大策略单项得分，并合成综合分：
     composite_score = min(100, 0.50 * 最高单项分 + 0.35 * 其余策略均分 + 共振加分)
     """
     if hist is None or len(hist) < 30:
@@ -621,6 +765,18 @@ def calc_factors(hist: pd.DataFrame) -> Dict[str, Any]:
         sc, tg = _score_money_flow(close, volume, amount, vol_ratio)
         strategy_scores["money_flow"] = sc
         strategy_tags["money_flow"] = tg
+    if "balanced_multi" in ENABLED_STRATEGIES:
+        sc, tg = _score_balanced_multi(close, ma10, ma20, vol_ratio, amount)
+        strategy_scores["balanced_multi"] = sc
+        strategy_tags["balanced_multi"] = tg
+    if "low_vol_quality" in ENABLED_STRATEGIES:
+        sc, tg = _score_low_vol_quality(close, ma20)
+        strategy_scores["low_vol_quality"] = sc
+        strategy_tags["low_vol_quality"] = tg
+    if "double_low" in ENABLED_STRATEGIES:
+        sc, tg = _score_double_low(close, high, spot_row=spot_row)
+        strategy_scores["double_low"] = sc
+        strategy_tags["double_low"] = tg
 
     best_key = max(strategy_scores, key=lambda k: strategy_scores[k]) if strategy_scores else "breakout"
     top_score = float(strategy_scores.get(best_key, 0.0))
@@ -641,6 +797,7 @@ def calc_factors(hist: pd.DataFrame) -> Dict[str, Any]:
         "strategy_name": best_label,
         "strategy_tags": best_tags,
         "strategy_scores": strategy_scores,
+        "strategy_tags_map": strategy_tags,
         "top_strategy_score": round(top_score, 1),
         "other_avg_score": round(other_avg, 1),
         "resonance_count": strong_cnt,
@@ -662,33 +819,71 @@ def calc_factors(hist: pd.DataFrame) -> Dict[str, Any]:
     }
 
 
-def build_strategy_picks(scored_items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def build_strategy_groups(all_scored: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
-    各策略选出代表股票，按综合分从高到低排列（供前端左侧默认展示 5 只 + 点击查看更多）
+    改进后：各策略按单项分降序独立筛选；同组内去重，
+    单票在非主推策略分组中最多出现 2 次（除非该策略分 >= 72.0），既减刷屏又不漏高分项。
     """
-    picked_by_strategy: Dict[str, Dict[str, Any]] = {}
-    used_codes = set()
+    secondary_appearances: Dict[str, int] = {}
+    groups: List[Dict[str, Any]] = []
 
-    for item in sorted(scored_items, key=lambda x: float(x.get("score", 0)), reverse=True):
-        s_key = str(item.get("strategy_key") or item.get("strategy") or "")
-        code = str(item.get("code") or "")
-        if not code or code in used_codes:
-            continue
-        if s_key and s_key not in picked_by_strategy:
-            picked_by_strategy[s_key] = item
-            used_codes.add(code)
+    for s_key in ENABLED_STRATEGIES:
+        s_label = STRATEGY_LABELS.get(s_key, s_key)
+        raw_matched: List[Dict[str, Any]] = []
 
-    picks = list(picked_by_strategy.values())
-    for item in sorted(scored_items, key=lambda x: float(x.get("score", 0)), reverse=True):
-        if len(picks) >= 15:
-            break
-        code = str(item.get("code") or "")
-        if code and code not in used_codes:
-            picks.append(item)
-            used_codes.add(code)
+        for item in all_scored:
+            fac = item.get("factors") or {}
+            scores_map = fac.get("strategy_scores") or {}
+            s_score = _to_float(scores_map.get(s_key), 0.0)
+            if s_score < STRATEGY_PICK_THRESHOLD:
+                continue
 
-    picks.sort(key=lambda x: float(x.get("score", 0)), reverse=True)
-    return picks
+            tags_map = fac.get("strategy_tags_map") or {}
+            s_tags = tags_map.get(s_key) or []
+            s_reason = f"[{s_label}] " + (" + ".join(s_tags[:3]) if s_tags else f"策略分 {s_score:.1f}")
+
+            raw_matched.append({
+                "code": str(item.get("code", "")),
+                "name": item["name"],
+                "price": item["price"],
+                "score": item["score"],
+                "strategy_score": round(s_score, 1),
+                "strategy": s_label,
+                "strategy_key": s_key,
+                "reason": s_reason,
+                "_is_primary": (item.get("strategy_key") == s_key),
+            })
+
+        raw_matched.sort(key=lambda x: (_to_float(x.get("strategy_score")), _to_float(x.get("score"))), reverse=True)
+
+        seen_in_group = set()
+        final_items: List[Dict[str, Any]] = []
+        for entry in raw_matched:
+            code = entry["code"]
+            if code in seen_in_group:
+                continue
+            s_score = _to_float(entry.get("strategy_score"))
+            if not entry.get("_is_primary"):
+                used_cnt = secondary_appearances.get(code, 0)
+                if used_cnt >= 2 and s_score < 72.0:
+                    continue
+
+            seen_in_group.add(code)
+            if not entry.get("_is_primary"):
+                secondary_appearances[code] = secondary_appearances.get(code, 0) + 1
+
+            clean_entry = {k: v for k, v in entry.items() if k != "_is_primary"}
+            final_items.append(clean_entry)
+            if len(final_items) >= STRATEGY_GROUP_MAX_ITEMS:
+                break
+
+        groups.append({
+            "key": s_key,
+            "name": s_label,
+            "items": final_items,
+        })
+
+    return groups
 
 
 def select_candidates(
@@ -696,10 +891,6 @@ def select_candidates(
     max_n: int = 5,
     prefer_sina: bool = False,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, Any], List[Dict[str, Any]]]:
-    """
-    按综合分从高到低排序，达到综合分门槛才进入盘后选股计划池（不强求每个策略硬凑一只），
-    并对重点候选做近 7 天公告排雷。
-    """
     all_scored: List[Dict[str, Any]] = []
     records = spot_df.to_dict("records")
     total = len(records)
@@ -717,7 +908,7 @@ def select_candidates(
             continue
         valid_hist_cnt += 1
 
-        factors = calc_factors(hist)
+        factors = calc_factors(hist, spot_row=row)
         if not factors or float(factors.get("avg_amount_5", 0.0)) < MIN_AVG_AMOUNT:
             continue
 
@@ -759,9 +950,8 @@ def select_candidates(
         })
 
     all_scored.sort(key=lambda x: float(x["score"]), reverse=True)
-    strategy_picks = build_strategy_picks(all_scored)
+    strategy_groups = build_strategy_groups(all_scored)
 
-    # 综合分达标线筛选：优先用 MIN_COMPOSITE_SCORE (62.0)；若不足 2 只则下调最多 5 分至 57.0 兜底，不硬凑数量
     qualified = [x for x in all_scored if float(x["score"]) >= MIN_COMPOSITE_SCORE]
     threshold_used = MIN_COMPOSITE_SCORE
     if len(qualified) < 2:
@@ -782,18 +972,17 @@ def select_candidates(
     )
     excluded_codes = {x["code"] for x in excluded}
 
-    # 按综合分从高到低直接取达标且未被公告排雷剔除的标的（不强求每个策略硬凑一只）
     final_candidates = [c for c in qualified if c["code"] not in excluded_codes][:max_n]
 
     log(ann_summary["summary_text"])
-    return final_candidates, excluded, ann_summary, strategy_picks
+    return final_candidates, excluded, ann_summary, strategy_groups
 
 
 def build_plan(
     candidates: List[Dict],
     excluded: List[Dict],
     ann_summary: Dict[str, Any],
-    strategy_picks: List[Dict[str, Any]],
+    strategy_groups: List[Dict[str, Any]],
     data_source: str,
     threshold_used: float = MIN_COMPOSITE_SCORE,
 ) -> Dict[str, Any]:
@@ -808,11 +997,11 @@ def build_plan(
         "min_composite_score": threshold_used,
         "data_source": data_source,
         "strategies": [STRATEGY_LABELS.get(k, k) for k in ENABLED_STRATEGIES],
-        "strategy_picks": strategy_picks,
+        "strategy_groups": strategy_groups,
         "announcement_check": ann_summary,
         "risk_excluded": excluded,
         "candidates": candidates,
-        "market_note": f"数据源 {data_source}（akshare），综合评分排序 + 公告高危排雷，仅供学习研究，不构成投资建议",
+        "market_note": f"数据源 {data_source}（akshare），8策略综合评分 + 公告高危排雷，仅供学习研究，不构成投资建议",
         "status": "ok" if candidates else "empty",
     }
 
@@ -847,7 +1036,7 @@ def main() -> int:
                 "generated_at": now_bj().isoformat(),
                 "trade_date": now_bj().strftime("%Y-%m-%d"),
                 "candidates": [],
-                "strategy_picks": [],
+                "strategy_groups": [],
                 "status": "non_trading_day",
                 "market_note": "非交易日",
             }
@@ -864,7 +1053,7 @@ def main() -> int:
         spot = spot.sort_values("amount", ascending=False).head(CANDIDATE_POOL_LIMIT)
         log(f"深度计算候选池：{len(spot)} 只（数据源：{data_source}）")
 
-        candidates, excluded, ann_summary, strategy_picks = select_candidates(
+        candidates, excluded, ann_summary, strategy_groups = select_candidates(
             spot, max_n=5, prefer_sina=prefer_sina
         )
         qualified_cnt = sum(1 for c in candidates if float(c.get("score", 0)) >= MIN_COMPOSITE_SCORE)
@@ -874,7 +1063,7 @@ def main() -> int:
             candidates,
             excluded,
             ann_summary,
-            strategy_picks,
+            strategy_groups,
             data_source,
             threshold_used=threshold_used,
         )
@@ -899,7 +1088,7 @@ def main() -> int:
             fail_plan = {
                 "generated_at": now_bj().isoformat(),
                 "candidates": [],
-                "strategy_picks": [],
+                "strategy_groups": [],
                 "status": "error",
                 "error": str(e),
             }
