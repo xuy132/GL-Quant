@@ -12,7 +12,7 @@
     // 三大指数刷新间隔（毫秒）：5000 = 5s，10000 = 10s
     indexRefreshMs: 10000,
     // 请求超时（毫秒）
-    timeoutMs: 7000,
+    timeoutMs: 7500,
     // 默认 K 线周期：'intraday' | 'daily' | 'weekly' | 'monthly'
     defaultPeriod: "intraday",
     // 三大指数定义
@@ -48,7 +48,7 @@
     return `0.${code6}`;
   }
 
-  function toSinaSymbol(code6) {
+  function toPrefixSymbol(code6) {
     if (!code6) return "";
     if (code6.startsWith("6") || code6.startsWith("5") || code6.startsWith("9")) {
       return `sh${code6}`;
@@ -107,7 +107,7 @@
     }
   }
 
-  function fetchJsonp(baseUrl, timeoutMs = CONFIG.timeoutMs, signal) {
+  function fetchJsonp(baseUrl, timeoutMs = CONFIG.timeoutMs, signal, cbParamName = "cb") {
     return new Promise((resolve, reject) => {
       if (signal?.aborted) {
         reject(new Error("Aborted"));
@@ -154,7 +154,7 @@
         reject(new Error("JSONP script error"));
       };
 
-      script.src = `${baseUrl}${sep}cb=${cbName}`;
+      script.src = `${baseUrl}${sep}${encodeURIComponent(cbParamName)}=${encodeURIComponent(cbName)}`;
       document.head.appendChild(script);
     });
   }
@@ -511,7 +511,7 @@
   function getWeekKey(dateStr) {
     const d = new Date(`${dateStr}T00:00:00+08:00`);
     if (Number.isNaN(d.getTime())) return dateStr;
-    const day = (d.getUTCDay() + 6) % 7; // 周一=0 ... 周日=6
+    const day = (d.getUTCDay() + 6) % 7;
     const monday = new Date(d.getTime() - day * 86400000);
     return monday.toISOString().slice(0, 10);
   }
@@ -562,34 +562,35 @@
     return out;
   }
 
-  async function fetchSinaDailyCandles(code6, signal) {
-    const symbol = toSinaSymbol(code6);
-    const url = `https://quotes.sina.cn/cn/api/json_v2.php/CN_Market_DataService.getKLineData?symbol=${encodeURIComponent(symbol)}&scale=240&ma=no&datalen=240`;
-    const resp = await fetchWithTimeout(url, CONFIG.timeoutMs, signal);
-    const list = await resp.json();
-    if (!Array.isArray(list) || list.length === 0) {
-      throw new Error("Sina daily kline empty");
+  function parseTencentDailyJson(json, code6) {
+    const prefix = toPrefixSymbol(code6);
+    const rawList =
+      json?.data?.[prefix]?.qfqday ||
+      json?.data?.[prefix]?.day ||
+      [];
+    if (!Array.isArray(rawList) || rawList.length === 0) {
+      throw new Error("Tencent daily kline empty");
     }
     let prev = 0;
-    return list.map((r) => {
-      const open = Number(r.open || 0);
-      const close = Number(r.close || 0);
-      const high = Number(r.high || 0);
-      const low = Number(r.low || 0);
-      const volume = Number(r.volume || 0);
+    return rawList.map((row) => {
+      const date = String(row[0] || "").slice(0, 10);
+      const open = Number(row[1] || 0);
+      const close = Number(row[2] || 0);
+      const high = Number(row[3] || 0);
+      const low = Number(row[4] || 0);
+      const volume = Number(row[5] || 0);
       const base = prev || open || 1;
       const pct = Number((((close - base) / base) * 100).toFixed(2));
       prev = close;
-      return {
-        date: String(r.day || "").slice(0, 10),
-        open,
-        close,
-        low,
-        high,
-        volume,
-        pct,
-      };
+      return { date, open, close, low, high, volume, pct };
     });
+  }
+
+  async function fetchTencentDailyCandles(code6, signal) {
+    const prefix = toPrefixSymbol(code6);
+    const url = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${encodeURIComponent(prefix)},day,,,240,qfq`;
+    const json = await fetchJsonp(url, CONFIG.timeoutMs, signal, "_var");
+    return parseTencentDailyJson(json, code6);
   }
 
   async function fetchKlineData(code6, period, signal) {
@@ -609,19 +610,19 @@
 
     // 2. 尝试东财 JSONP
     try {
-      const json = await fetchJsonp(emUrl, CONFIG.timeoutMs, signal);
+      const json = await fetchJsonp(emUrl, CONFIG.timeoutMs, signal, "cb");
       return parseEastmoneyKlines(json, period);
     } catch (_) {
-      // ignore and try sina fallback
+      // ignore and try tencent fallback
     }
 
-    // 3. 兜底：新浪日线 + 本地聚合周K/月K
-    const daily = await fetchSinaDailyCandles(code6, signal);
+    // 3. 兜底：腾讯日线 JSONP + 本地聚合周K/月K
+    const daily = await fetchTencentDailyCandles(code6, signal);
     const candles = period === "daily" ? daily.slice(-120) : aggregateCandles(daily, period).slice(-120);
     if (!candles.length) {
       throw new Error("Fallback kline empty");
     }
-    return { type: "kline", period, candles, source: "sina_fallback" };
+    return { type: "kline", period, candles, source: "tencent_fallback" };
   }
 
   function renderWithECharts(payload) {
@@ -821,7 +822,7 @@
           sub.textContent = `分时 · 最新 ${last.close.toFixed(2)}（${last.time}）`;
         } else if (payload.candles?.length) {
           const last = payload.candles[payload.candles.length - 1];
-          const srcTip = payload.source === "sina_fallback" ? " · 新浪兜底" : "";
+          const srcTip = payload.source === "tencent_fallback" ? " · 腾讯兜底" : "";
           sub.textContent = `${labelMap[period]} · 收盘 ${last.close.toFixed(2)}（${last.date}）· 涨跌 ${last.pct >= 0 ? "+" : ""}${last.pct}%${srcTip}`;
         }
       }
