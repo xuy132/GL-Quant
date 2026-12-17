@@ -12,7 +12,7 @@
     // 三大指数刷新间隔（毫秒）：5000 = 5s，10000 = 10s
     indexRefreshMs: 10000,
     // 请求超时（毫秒）
-    timeoutMs: 6000,
+    timeoutMs: 7000,
     // 默认 K 线周期：'intraday' | 'daily' | 'weekly' | 'monthly'
     defaultPeriod: "intraday",
     // 三大指数定义
@@ -30,6 +30,7 @@
     modalStock: { code: "", name: "", period: CONFIG.defaultPeriod },
     chartInstance: null,
     activeController: null,
+    requestSeq: 0,
   };
 
   // ==================== 工具函数 ====================
@@ -75,7 +76,6 @@
   function isTradingSession() {
     const { isWeekend, mins } = getBeijingMinutes();
     if (isWeekend) return false;
-    // 早盘 09:15 ~ 11:35，午盘/尾盘 12:55 ~ 15:35（含 A 股 15:30 收盘后短暂收尾）
     return (mins >= 9 * 60 + 15 && mins <= 11 * 60 + 35) || (mins >= 12 * 60 + 55 && mins <= 15 * 60 + 35);
   }
 
@@ -105,6 +105,58 @@
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  function fetchJsonp(baseUrl, timeoutMs = CONFIG.timeoutMs, signal) {
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(new Error("Aborted"));
+        return;
+      }
+      const cbName = `__gl_jsonp_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+      const sep = baseUrl.includes("?") ? "&" : "?";
+      const script = document.createElement("script");
+      let finished = false;
+
+      const cleanup = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        try {
+          delete window[cbName];
+        } catch (_) {
+          window[cbName] = undefined;
+        }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+
+      const onAbort = () => {
+        cleanup();
+        reject(new Error("Aborted"));
+      };
+
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new Error("JSONP timeout"));
+      }, timeoutMs);
+
+      if (signal) {
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+
+      window[cbName] = (json) => {
+        cleanup();
+        resolve(json);
+      };
+
+      script.onerror = () => {
+        cleanup();
+        reject(new Error("JSONP script error"));
+      };
+
+      script.src = `${baseUrl}${sep}cb=${cbName}`;
+      document.head.appendChild(script);
+    });
   }
 
   // ==================== 1. 三大指数实时拉取与渲染 ====================
@@ -200,75 +252,32 @@
     }
   }
 
-  async function fetchIndicesFromEastmoney() {
-    const secids = CONFIG.indices.map((x) => x.secid).join(",");
-    const url = `https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&fields=f12,f14,f2,f3,f4&secids=${encodeURIComponent(secids)}`;
-    const resp = await fetchWithTimeout(url);
-    const json = await resp.json();
-    const diffList = json?.data?.diff;
+  function mapIndexJson(diffList) {
     if (!Array.isArray(diffList) || diffList.length === 0) {
-      throw new Error("Eastmoney index empty");
+      throw new Error("Index list empty");
     }
-
     return CONFIG.indices.map((meta) => {
       const row = diffList.find((d) => String(d.f12) === meta.code) || {};
-      const price = Number(row.f2 || 0);
-      const pct = Number(row.f3 || 0);
-      const diff = Number(row.f4 || 0);
       return {
         ...meta,
-        price,
-        pct,
-        diff,
+        price: Number(row.f2 || 0),
+        pct: Number(row.f3 || 0),
+        diff: Number(row.f4 || 0),
       };
     });
   }
 
-  function fetchIndicesViaScriptJsonp() {
-    // 兜底：通过 JSONP 请求东方财富接口，规避部分环境下 fetch 跨域/断连问题
-    return new Promise((resolve, reject) => {
-      const cbName = `__gl_idx_cb_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-      const secids = CONFIG.indices.map((x) => x.secid).join(",");
-      const script = document.createElement("script");
-      const timer = setTimeout(() => {
-        cleanup();
-        reject(new Error("JSONP index timeout"));
-      }, CONFIG.timeoutMs);
-
-      function cleanup() {
-        clearTimeout(timer);
-        delete window[cbName];
-        if (script.parentNode) script.parentNode.removeChild(script);
-      }
-
-      window[cbName] = (json) => {
-        cleanup();
-        const diffList = json?.data?.diff;
-        if (!Array.isArray(diffList) || diffList.length === 0) {
-          reject(new Error("JSONP index empty"));
-          return;
-        }
-        resolve(
-          CONFIG.indices.map((meta) => {
-            const row = diffList.find((d) => String(d.f12) === meta.code) || {};
-            return {
-              ...meta,
-              price: Number(row.f2 || 0),
-              pct: Number(row.f3 || 0),
-              diff: Number(row.f4 || 0),
-            };
-          })
-        );
-      };
-
-      script.onerror = () => {
-        cleanup();
-        reject(new Error("JSONP index script error"));
-      };
-
-      script.src = `https://push2.eastmoney.com/api/qt/ulist.np/get?cb=${cbName}&fltt=2&fields=f12,f14,f2,f3,f4&secids=${encodeURIComponent(secids)}`;
-      document.head.appendChild(script);
-    });
+  async function fetchIndicesFromEastmoney() {
+    const secids = CONFIG.indices.map((x) => x.secid).join(",");
+    const baseUrl = `https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&fields=f12,f14,f2,f3,f4&secids=${encodeURIComponent(secids)}`;
+    try {
+      const resp = await fetchWithTimeout(baseUrl);
+      const json = await resp.json();
+      return mapIndexJson(json?.data?.diff);
+    } catch (_) {
+      const json = await fetchJsonp(baseUrl);
+      return mapIndexJson(json?.data?.diff);
+    }
   }
 
   async function refreshIndices(force = false) {
@@ -283,12 +292,7 @@
 
     state.isFetchingIndex = true;
     try {
-      let list;
-      try {
-        list = await fetchIndicesFromEastmoney();
-      } catch (_) {
-        list = await fetchIndicesViaScriptJsonp();
-      }
+      const list = await fetchIndicesFromEastmoney();
       list.forEach((item) => {
         if (item.price > 0) state.lastIndexData[item.code] = item;
       });
@@ -357,6 +361,9 @@
         </div>
         <div id="gl-chart-box" style="width:100%;height:410px;position:relative;padding:8px;">
           <canvas id="gl-chart-canvas" style="width:100%;height:100%;display:block;"></canvas>
+          <div id="gl-chart-empty" style="display:none;position:absolute;inset:8px;align-items:center;justify-content:center;color:#94a3b8;font-size:13px;background:rgba(15,23,42,0.75);border-radius:10px;">
+            暂无该周期行情数据，请稍后重试
+          </div>
         </div>
       </div>
     `;
@@ -380,6 +387,31 @@
     });
 
     return modal;
+  }
+
+  function clearChartDisplay(message = "") {
+    if (state.chartInstance) {
+      state.chartInstance.dispose();
+      state.chartInstance = null;
+    }
+    const echartsDiv = document.getElementById("gl-echarts-mount");
+    if (echartsDiv) echartsDiv.style.display = "none";
+
+    const canvas = document.getElementById("gl-chart-canvas");
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    const emptyEl = document.getElementById("gl-chart-empty");
+    if (emptyEl) {
+      if (message) {
+        emptyEl.textContent = message;
+        emptyEl.style.display = "flex";
+      } else {
+        emptyEl.style.display = "none";
+      }
+    }
   }
 
   function highlightPeriodBtn(period) {
@@ -422,17 +454,12 @@
     loadAndRenderStockChart();
   }
 
-  async function fetchIntradayData(code6, signal) {
-    const secid = toSecId(code6);
-    const url = `https://push2.eastmoney.com/api/qt/stock/trends2/get?secid=${encodeURIComponent(secid)}&fields1=f1,f2,f3,f4,f5,f6,f7,f8&fields2=f51,f52,f53,f54,f55,f56,f57,f58&iscr=0&ndays=1`;
-    const resp = await fetchWithTimeout(url, CONFIG.timeoutMs, signal);
-    const json = await resp.json();
+  function parseIntradayJson(json) {
     const trends = json?.data?.trends;
     if (!Array.isArray(trends) || trends.length === 0) {
       throw new Error("Intraday trends empty");
     }
     const preClose = Number(json?.data?.preClose || 0);
-    // trends 每项格式: "2026-12-17 09:30,6.10,6.12,6.08,6.11,1234,750000,6.105"
     const points = trends.map((line) => {
       const parts = String(line).split(",");
       return {
@@ -448,18 +475,24 @@
     return { type: "intraday", preClose, points };
   }
 
-  async function fetchKlineData(code6, period, signal) {
-    const kltMap = { daily: 101, weekly: 102, monthly: 103 };
-    const klt = kltMap[period] || 101;
+  async function fetchIntradayData(code6, signal) {
     const secid = toSecId(code6);
-    const url = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${encodeURIComponent(secid)}&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61&klt=${klt}&fqt=1&end=20500101&lmt=120`;
-    const resp = await fetchWithTimeout(url, CONFIG.timeoutMs, signal);
-    const json = await resp.json();
+    const url = `https://push2.eastmoney.com/api/qt/stock/trends2/get?secid=${encodeURIComponent(secid)}&fields1=f1,f2,f3,f4,f5,f6,f7,f8&fields2=f51,f52,f53,f54,f55,f56,f57,f58&iscr=0&ndays=1`;
+    try {
+      const resp = await fetchWithTimeout(url, CONFIG.timeoutMs, signal);
+      const json = await resp.json();
+      return parseIntradayJson(json);
+    } catch (_) {
+      const json = await fetchJsonp(url, CONFIG.timeoutMs, signal);
+      return parseIntradayJson(json);
+    }
+  }
+
+  function parseEastmoneyKlines(json, period) {
     const klines = json?.data?.klines;
     if (!Array.isArray(klines) || klines.length === 0) {
-      throw new Error("Kline empty");
+      throw new Error("Eastmoney kline empty");
     }
-    // klines 每项格式: "日期,开盘,收盘,最高,最低,成交量,成交额,振幅,涨跌幅,涨跌额,换手率"
     const candles = klines.map((line) => {
       const p = String(line).split(",");
       return {
@@ -472,15 +505,134 @@
         pct: Number(p[8] || 0),
       };
     });
-    return { type: "kline", period, candles };
+    return { type: "kline", period, candles, source: "eastmoney" };
+  }
+
+  function getWeekKey(dateStr) {
+    const d = new Date(`${dateStr}T00:00:00+08:00`);
+    if (Number.isNaN(d.getTime())) return dateStr;
+    const day = (d.getUTCDay() + 6) % 7; // 周一=0 ... 周日=6
+    const monday = new Date(d.getTime() - day * 86400000);
+    return monday.toISOString().slice(0, 10);
+  }
+
+  function aggregateCandles(dailyCandles, period) {
+    if (period === "daily" || !Array.isArray(dailyCandles) || dailyCandles.length === 0) {
+      return dailyCandles;
+    }
+    const bucketMap = new Map();
+    dailyCandles.forEach((c) => {
+      const key = period === "weekly" ? getWeekKey(c.date) : String(c.date || "").slice(0, 7);
+      if (!bucketMap.has(key)) {
+        bucketMap.set(key, {
+          date: c.date,
+          open: c.open,
+          close: c.close,
+          low: c.low,
+          high: c.high,
+          volume: c.volume,
+          _firstClose: c.open,
+        });
+      } else {
+        const b = bucketMap.get(key);
+        b.date = c.date;
+        b.close = c.close;
+        b.high = Math.max(b.high, c.high);
+        b.low = Math.min(b.low, c.low);
+        b.volume += c.volume;
+      }
+    });
+
+    const out = [];
+    let prevClose = 0;
+    for (const b of bucketMap.values()) {
+      const base = prevClose || b._firstClose || b.open || 1;
+      const pct = Number((((b.close - base) / base) * 100).toFixed(2));
+      out.push({
+        date: b.date,
+        open: b.open,
+        close: b.close,
+        low: b.low,
+        high: b.high,
+        volume: b.volume,
+        pct,
+      });
+      prevClose = b.close;
+    }
+    return out;
+  }
+
+  async function fetchSinaDailyCandles(code6, signal) {
+    const symbol = toSinaSymbol(code6);
+    const url = `https://quotes.sina.cn/cn/api/json_v2.php/CN_Market_DataService.getKLineData?symbol=${encodeURIComponent(symbol)}&scale=240&ma=no&datalen=240`;
+    const resp = await fetchWithTimeout(url, CONFIG.timeoutMs, signal);
+    const list = await resp.json();
+    if (!Array.isArray(list) || list.length === 0) {
+      throw new Error("Sina daily kline empty");
+    }
+    let prev = 0;
+    return list.map((r) => {
+      const open = Number(r.open || 0);
+      const close = Number(r.close || 0);
+      const high = Number(r.high || 0);
+      const low = Number(r.low || 0);
+      const volume = Number(r.volume || 0);
+      const base = prev || open || 1;
+      const pct = Number((((close - base) / base) * 100).toFixed(2));
+      prev = close;
+      return {
+        date: String(r.day || "").slice(0, 10),
+        open,
+        close,
+        low,
+        high,
+        volume,
+        pct,
+      };
+    });
+  }
+
+  async function fetchKlineData(code6, period, signal) {
+    const kltMap = { daily: 101, weekly: 102, monthly: 103 };
+    const klt = kltMap[period] || 101;
+    const secid = toSecId(code6);
+    const emUrl = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${encodeURIComponent(secid)}&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61&klt=${klt}&fqt=1&end=20500101&lmt=120`;
+
+    // 1. 优先尝试东财 fetch
+    try {
+      const resp = await fetchWithTimeout(emUrl, CONFIG.timeoutMs, signal);
+      const json = await resp.json();
+      return parseEastmoneyKlines(json, period);
+    } catch (_) {
+      // ignore and try next fallback
+    }
+
+    // 2. 尝试东财 JSONP
+    try {
+      const json = await fetchJsonp(emUrl, CONFIG.timeoutMs, signal);
+      return parseEastmoneyKlines(json, period);
+    } catch (_) {
+      // ignore and try sina fallback
+    }
+
+    // 3. 兜底：新浪日线 + 本地聚合周K/月K
+    const daily = await fetchSinaDailyCandles(code6, signal);
+    const candles = period === "daily" ? daily.slice(-120) : aggregateCandles(daily, period).slice(-120);
+    if (!candles.length) {
+      throw new Error("Fallback kline empty");
+    }
+    return { type: "kline", period, candles, source: "sina_fallback" };
   }
 
   function renderWithECharts(payload) {
     const box = document.getElementById("gl-chart-box");
     const canvas = document.getElementById("gl-chart-canvas");
+    const emptyEl = document.getElementById("gl-chart-empty");
     if (!window.echarts || !box) return false;
 
+    if (emptyEl) emptyEl.style.display = "none";
     if (canvas) canvas.style.display = "none";
+
     let chartDiv = document.getElementById("gl-echarts-mount");
     if (!chartDiv) {
       chartDiv = document.createElement("div");
@@ -543,6 +695,9 @@
   }
 
   function renderFallbackCanvas(payload) {
+    const emptyEl = document.getElementById("gl-chart-empty");
+    if (emptyEl) emptyEl.style.display = "none";
+
     const echartsDiv = document.getElementById("gl-echarts-mount");
     if (echartsDiv) echartsDiv.style.display = "none";
 
@@ -640,9 +795,11 @@
     }
     const ctrl = new AbortController();
     state.activeController = ctrl;
+    const seq = ++state.requestSeq;
 
     const sub = document.getElementById("gl-modal-sub");
     const labelMap = { intraday: "分时图", daily: "日K线", weekly: "周K线", monthly: "月K线" };
+    clearChartDisplay("");
     if (sub) sub.textContent = `${labelMap[period] || period} · 正在加载...`;
 
     try {
@@ -651,7 +808,7 @@
           ? await fetchIntradayData(code, ctrl.signal)
           : await fetchKlineData(code, period, ctrl.signal);
 
-      if (ctrl.signal.aborted) return;
+      if (ctrl.signal.aborted || seq !== state.requestSeq) return;
 
       const usedECharts = renderWithECharts(payload);
       if (!usedECharts) {
@@ -664,11 +821,13 @@
           sub.textContent = `分时 · 最新 ${last.close.toFixed(2)}（${last.time}）`;
         } else if (payload.candles?.length) {
           const last = payload.candles[payload.candles.length - 1];
-          sub.textContent = `${labelMap[period]} · 收盘 ${last.close.toFixed(2)}（${last.date}）· 涨跌 ${last.pct >= 0 ? "+" : ""}${last.pct}%`;
+          const srcTip = payload.source === "sina_fallback" ? " · 新浪兜底" : "";
+          sub.textContent = `${labelMap[period]} · 收盘 ${last.close.toFixed(2)}（${last.date}）· 涨跌 ${last.pct >= 0 ? "+" : ""}${last.pct}%${srcTip}`;
         }
       }
     } catch (err) {
-      if (ctrl.signal.aborted) return;
+      if (ctrl.signal.aborted || seq !== state.requestSeq) return;
+      clearChartDisplay(`${name} (${code}) ${labelMap[period] || period}加载失败，请稍后重试`);
       if (sub) sub.textContent = `${name} (${code}) 行情加载失败，请稍后重试`;
       console.warn("[market-live] K线加载失败:", err?.message || err);
     }
@@ -677,7 +836,6 @@
   // ==================== 3. 页面点击股票绑定 ====================
   function bindStockClicks() {
     document.addEventListener("click", (e) => {
-      // 忽略弹窗与指数条内部自带按钮的点击
       if (e.target.closest("#gl-kline-modal") || e.target.closest("#gl-index-interval-btn") || e.target.closest("#gl-index-refresh-now")) {
         return;
       }
@@ -689,7 +847,6 @@
       const code6 = cleanCode(rawAttr) || cleanCode(target.textContent || "");
       if (!code6) return;
 
-      // 避免点到整个大容器或日历整月容器误触发
       const textLen = (target.textContent || "").trim().length;
       if (!rawAttr && textLen > 80) return;
 
@@ -719,7 +876,6 @@
     init();
   }
 
-  // 暴露调试/手动调用接口
   window.GLMarketLive = {
     openChartModal,
     closeChartModal,
