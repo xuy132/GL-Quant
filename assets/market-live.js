@@ -564,15 +564,20 @@
 
   function parseTencentDailyJson(json, code6) {
     const prefix = toPrefixSymbol(code6);
-    const rawList =
-      json?.data?.[prefix]?.qfqday ||
-      json?.data?.[prefix]?.day ||
-      [];
-    if (!Array.isArray(rawList) || rawList.length === 0) {
+    const stockObj = json?.data?.[prefix] || {};
+    const rawList = Array.isArray(stockObj.qfqday)
+      ? stockObj.qfqday
+      : Array.isArray(stockObj.day)
+      ? stockObj.day
+      : [];
+
+    const validRows = rawList.filter((row) => Array.isArray(row) && row.length >= 5);
+    if (validRows.length === 0) {
       throw new Error("Tencent daily kline empty");
     }
+
     let prev = 0;
-    return rawList.map((row) => {
+    return validRows.map((row) => {
       const date = String(row[0] || "").slice(0, 10);
       const open = Number(row[1] || 0);
       const close = Number(row[2] || 0);
@@ -589,7 +594,14 @@
   async function fetchTencentDailyCandles(code6, signal) {
     const prefix = toPrefixSymbol(code6);
     const url = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${encodeURIComponent(prefix)},day,,,240,qfq`;
-    const json = await fetchJsonp(url, CONFIG.timeoutMs, signal, "_var");
+    const resp = await fetchWithTimeout(url, CONFIG.timeoutMs, signal);
+    const text = await resp.text();
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start < 0 || end <= start) {
+      throw new Error("Tencent response not JSON");
+    }
+    const json = JSON.parse(text.slice(start, end + 1));
     return parseTencentDailyJson(json, code6);
   }
 
@@ -616,7 +628,7 @@
       // ignore and try tencent fallback
     }
 
-    // 3. 兜底：腾讯日线 JSONP + 本地聚合周K/月K
+    // 3. 兜底：腾讯日线 JSON + 本地聚合周K/月K
     const daily = await fetchTencentDailyCandles(code6, signal);
     const candles = period === "daily" ? daily.slice(-120) : aggregateCandles(daily, period).slice(-120);
     if (!candles.length) {
