@@ -1,56 +1,8 @@
 {
-  "generated_at": "2026-12-17T09:26:00+08:00",
+  "generated_at": "2026-12-17T10:48:00.534485+08:00",
   "trade_date": "2026-12-17",
-  "plan_date": "2026-12-16",
-  "safe_list": [
-    {
-      "code": "600519",
-      "name": "贵州茅台",
-      "price": 1680.0,
-      "score": 72.5,
-      "reason": "均线多头 + 量比1.4",
-      "buy_range": [1655.0, 1705.0],
-      "stop_loss": 1596.0,
-      "suggest_position_pct": 0.25,
-      "open_pct": 0.85,
-      "open_price": 1694.3,
-      "current_price": 1698.0,
-      "status": "safe"
-    },
-    {
-      "code": "601318",
-      "name": "中国平安",
-      "price": 52.3,
-      "score": 61.2,
-      "reason": "均线多头 + 5日涨3.2%",
-      "buy_range": [51.5, 53.1],
-      "stop_loss": 49.7,
-      "suggest_position_pct": 0.2,
-      "open_pct": -0.4,
-      "open_price": 52.1,
-      "current_price": 52.4,
-      "status": "safe"
-    }
-  ],
-  "rejected": [
-    {
-      "code": "300750",
-      "name": "宁德时代",
-      "reject_reasons": ["高开过多 7.8% ≥ 7%（追高风险）"],
-      "open_pct": 7.8,
-      "original": {
-        "code": "300750",
-        "name": "宁德时代",
-        "score": 68.0
-      }
-    }
-  ],
-  "safe_count": 2,
-  "reject_count": 1,
-  "status": "ok",
-  "thresholds": {
-    "low_open": -3.0,
-    "high_open": 7.0
-  },
-  "note": "早盘竞价排雷完成，仅供学习研究"
+  "safe_list": [],
+  "rejected": [],
+  "status": "no_candidates",
+  "note": "昨日无选股计划或非交易日"
 }
