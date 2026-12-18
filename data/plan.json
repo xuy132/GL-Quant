@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T09:39:41.580095+08:00",
+  "generated_at": "2026-12-18T13:03:32.415589+08:00",
   "trade_date": "2026-12-18",
   "next_focus_date": "2026-12-19",
   "capital": 100000.0,
@@ -25,7 +25,7 @@
         {
           "code": "002467",
           "name": "二六三",
-          "price": 7.45,
+          "price": 7.67,
           "score": 74.2,
           "strategy_score": 100.0,
           "strategy": "放量突破",
@@ -35,7 +35,7 @@
         {
           "code": "002268",
           "name": "电科网安",
-          "price": 27.08,
+          "price": 28.17,
           "score": 68.5,
           "strategy_score": 100.0,
           "strategy": "放量突破",
@@ -45,7 +45,7 @@
         {
           "code": "002364",
           "name": "中恒电气",
-          "price": 26.7,
+          "price": 26.98,
           "score": 67.8,
           "strategy_score": 100.0,
           "strategy": "放量突破",
@@ -55,7 +55,7 @@
         {
           "code": "603728",
           "name": "鸣志电器",
-          "price": 65.11,
+          "price": 63.77,
           "score": 65.7,
           "strategy_score": 97.8,
           "strategy": "放量突破",
@@ -65,7 +65,7 @@
         {
           "code": "600877",
           "name": "电科芯片",
-          "price": 13.97,
+          "price": 14.37,
           "score": 66.3,
           "strategy_score": 97.0,
           "strategy": "放量突破",
@@ -73,19 +73,9 @@
           "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.65"
         },
         {
-          "code": "300508",
-          "name": "维宏股份",
-          "price": 57.3,
-          "score": 66.0,
-          "strategy_score": 96.8,
-          "strategy": "放量突破",
-          "strategy_key": "breakout",
-          "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.34"
-        },
-        {
           "code": "600376",
           "name": "首开股份",
-          "price": 3.82,
+          "price": 3.7,
           "score": 65.3,
           "strategy_score": 96.5,
           "strategy": "放量突破",
@@ -95,7 +85,7 @@
         {
           "code": "300608",
           "name": "思特奇",
-          "price": 12.56,
+          "price": 12.46,
           "score": 58.8,
           "strategy_score": 96.3,
           "strategy": "放量突破",
@@ -105,7 +95,7 @@
         {
           "code": "300224",
           "name": "正海磁材",
-          "price": 15.57,
+          "price": 15.2,
           "score": 65.6,
           "strategy_score": 96.2,
           "strategy": "放量突破",
@@ -115,7 +105,7 @@
         {
           "code": "000818",
           "name": "航锦科技",
-          "price": 11.63,
+          "price": 12.27,
           "score": 59.9,
           "strategy_score": 94.7,
           "strategy": "放量突破",
@@ -123,19 +113,9 @@
           "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比2.07"
         },
         {
-          "code": "002045",
-          "name": "国光电器",
-          "price": 13.46,
-          "score": 58.8,
-          "strategy_score": 93.9,
-          "strategy": "放量突破",
-          "strategy_key": "breakout",
-          "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.37"
-        },
-        {
           "code": "301252",
           "name": "同星科技",
-          "price": 67.93,
+          "price": 66.42,
           "score": 58.6,
           "strategy_score": 93.2,
           "strategy": "放量突破",
@@ -143,29 +123,9 @@
           "reason": "[放量突破] 均线多头 + 放量突破20日高"
         },
         {
-          "code": "001208",
-          "name": "华菱线缆",
-          "price": 12.42,
-          "score": 59.9,
-          "strategy_score": 92.0,
-          "strategy": "放量突破",
-          "strategy_key": "breakout",
-          "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.51"
-        },
-        {
-          "code": "002009",
-          "name": "天奇股份",
-          "price": 17.31,
-          "score": 65.7,
-          "strategy_score": 91.2,
-          "strategy": "放量突破",
-          "strategy_key": "breakout",
-          "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.34"
-        },
-        {
           "code": "300369",
           "name": "绿盟科技",
-          "price": 14.93,
+          "price": 14.43,
           "score": 65.2,
           "strategy_score": 90.7,
           "strategy": "放量突破",
@@ -175,7 +135,7 @@
         {
           "code": "603009",
           "name": "北特科技",
-          "price": 78.73,
+          "price": 73.1,
           "score": 62.6,
           "strategy_score": 90.5,
           "strategy": "放量突破",
@@ -185,7 +145,7 @@
         {
           "code": "603051",
           "name": "鹿山新材",
-          "price": 34.47,
+          "price": 33.6,
           "score": 62.0,
           "strategy_score": 90.1,
           "strategy": "放量突破",
@@ -195,7 +155,7 @@
         {
           "code": "000700",
           "name": "模塑科技",
-          "price": 18.95,
+          "price": 18.53,
           "score": 62.2,
           "strategy_score": 88.8,
           "strategy": "放量突破",
@@ -203,24 +163,64 @@
           "reason": "[放量突破] 均线多头 + 放量突破20日高"
         },
         {
-          "code": "000573",
-          "name": "粤宏远Ａ",
-          "price": 5.07,
-          "score": 61.3,
-          "strategy_score": 87.4,
+          "code": "601777",
+          "name": "千里科技",
+          "price": 7.14,
+          "score": 53.3,
+          "strategy_score": 83.7,
           "strategy": "放量突破",
           "strategy_key": "breakout",
           "reason": "[放量突破] 均线多头 + 放量突破20日高"
         },
         {
-          "code": "002881",
-          "name": "美格智能",
-          "price": 42.91,
-          "score": 56.9,
-          "strategy_score": 87.3,
+          "code": "002212",
+          "name": "天融信",
+          "price": 6.89,
+          "score": 59.3,
+          "strategy_score": 78.4,
           "strategy": "放量突破",
           "strategy_key": "breakout",
           "reason": "[放量突破] 均线多头 + 放量突破20日高"
+        },
+        {
+          "code": "603667",
+          "name": "五洲新春",
+          "price": 64.36,
+          "score": 60.7,
+          "strategy_score": 75.0,
+          "strategy": "放量突破",
+          "strategy_key": "breakout",
+          "reason": "[放量突破] 均线多头 + 量比1.81"
+        },
+        {
+          "code": "002432",
+          "name": "九安医疗",
+          "price": 62.77,
+          "score": 55.4,
+          "strategy_score": 75.0,
+          "strategy": "放量突破",
+          "strategy_key": "breakout",
+          "reason": "[放量突破] 均线多头 + 量比1.69"
+        },
+        {
+          "code": "000559",
+          "name": "万向钱潮",
+          "price": 11.91,
+          "score": 62.7,
+          "strategy_score": 74.3,
+          "strategy": "放量突破",
+          "strategy_key": "breakout",
+          "reason": "[放量突破] 均线多头 + 量比1.52"
+        },
+        {
+          "code": "603119",
+          "name": "浙江荣泰",
+          "price": 67.2,
+          "score": 59.7,
+          "strategy_score": 74.1,
+          "strategy": "放量突破",
+          "strategy_key": "breakout",
+          "reason": "[放量突破] 均线多头 + 量比1.51"
         }
       ]
     },
@@ -231,7 +231,7 @@
         {
           "code": "000636",
           "name": "风华高科",
-          "price": 30.95,
+          "price": 30.27,
           "score": 54.5,
           "strategy_score": 86.0,
           "strategy": "缩量回踩",
@@ -241,7 +241,7 @@
         {
           "code": "300613",
           "name": "富瀚微",
-          "price": 86.07,
+          "price": 79.92,
           "score": 54.6,
           "strategy_score": 85.8,
           "strategy": "缩量回踩",
@@ -251,7 +251,7 @@
         {
           "code": "300476",
           "name": "胜宏科技",
-          "price": 134.6,
+          "price": 131.58,
           "score": 51.2,
           "strategy_score": 85.2,
           "strategy": "缩量回踩",
@@ -261,7 +261,7 @@
         {
           "code": "300757",
           "name": "罗博特科",
-          "price": 253.93,
+          "price": 247.33,
           "score": 53.2,
           "strategy_score": 84.6,
           "strategy": "缩量回踩",
@@ -271,7 +271,7 @@
         {
           "code": "002436",
           "name": "兴森科技",
-          "price": 30.56,
+          "price": 30.03,
           "score": 53.6,
           "strategy_score": 83.8,
           "strategy": "缩量回踩",
@@ -281,7 +281,7 @@
         {
           "code": "300568",
           "name": "星源材质",
-          "price": 12.63,
+          "price": 12.43,
           "score": 53.3,
           "strategy_score": 83.4,
           "strategy": "缩量回踩",
@@ -291,7 +291,7 @@
         {
           "code": "300085",
           "name": "银之杰",
-          "price": 28.61,
+          "price": 27.86,
           "score": 49.5,
           "strategy_score": 81.1,
           "strategy": "缩量回踩",
@@ -301,7 +301,7 @@
         {
           "code": "688629",
           "name": "华丰科技",
-          "price": 129.15,
+          "price": 128.05,
           "score": 52.7,
           "strategy_score": 80.2,
           "strategy": "缩量回踩",
@@ -311,7 +311,7 @@
         {
           "code": "601899",
           "name": "紫金矿业",
-          "price": 25.22,
+          "price": 25.0,
           "score": 59.2,
           "strategy_score": 78.8,
           "strategy": "缩量回踩",
@@ -321,7 +321,7 @@
         {
           "code": "600176",
           "name": "中国巨石",
-          "price": 29.06,
+          "price": 28.47,
           "score": 48.5,
           "strategy_score": 77.9,
           "strategy": "缩量回踩",
@@ -331,7 +331,7 @@
         {
           "code": "000938",
           "name": "紫光股份",
-          "price": 24.97,
+          "price": 24.37,
           "score": 50.5,
           "strategy_score": 77.2,
           "strategy": "缩量回踩",
@@ -341,7 +341,7 @@
         {
           "code": "600498",
           "name": "烽火通信",
-          "price": 29.85,
+          "price": 28.86,
           "score": 48.2,
           "strategy_score": 76.3,
           "strategy": "缩量回踩",
@@ -351,7 +351,7 @@
         {
           "code": "002428",
           "name": "云南锗业",
-          "price": 71.89,
+          "price": 70.22,
           "score": 48.2,
           "strategy_score": 75.7,
           "strategy": "缩量回踩",
@@ -359,19 +359,19 @@
           "reason": "[缩量回踩] 20日涨5.2% + 缩量比0.54 + 守稳MA20"
         },
         {
-          "code": "300285",
-          "name": "国瓷材料",
-          "price": 39.2,
-          "score": 46.5,
-          "strategy_score": 74.1,
+          "code": "300136",
+          "name": "信维通信",
+          "price": 40.73,
+          "score": 46.4,
+          "strategy_score": 75.1,
           "strategy": "缩量回踩",
           "strategy_key": "pullback",
-          "reason": "[缩量回踩] 20日涨9.0% + 缩量比0.66 + 守稳MA20"
+          "reason": "[缩量回踩] 20日涨8.0% + 缩量比0.62 + 守稳MA20"
         },
         {
           "code": "688525",
           "name": "佰维存储",
-          "price": 145.89,
+          "price": 142.61,
           "score": 48.0,
           "strategy_score": 73.4,
           "strategy": "缩量回踩",
@@ -381,7 +381,7 @@
         {
           "code": "600183",
           "name": "生益科技",
-          "price": 67.8,
+          "price": 66.28,
           "score": 46.7,
           "strategy_score": 71.9,
           "strategy": "缩量回踩",
@@ -391,7 +391,7 @@
         {
           "code": "600601",
           "name": "方正科技",
-          "price": 9.19,
+          "price": 9.01,
           "score": 45.8,
           "strategy_score": 71.4,
           "strategy": "缩量回踩",
@@ -401,7 +401,7 @@
         {
           "code": "300408",
           "name": "三环集团",
-          "price": 70.25,
+          "price": 68.96,
           "score": 45.3,
           "strategy_score": 70.4,
           "strategy": "缩量回踩",
@@ -411,7 +411,7 @@
         {
           "code": "000034",
           "name": "神州数码",
-          "price": 24.3,
+          "price": 23.71,
           "score": 50.2,
           "strategy_score": 70.0,
           "strategy": "缩量回踩",
@@ -421,7 +421,7 @@
         {
           "code": "300604",
           "name": "长川科技",
-          "price": 219.37,
+          "price": 219.99,
           "score": 46.1,
           "strategy_score": 69.7,
           "strategy": "缩量回踩",
@@ -437,7 +437,7 @@
         {
           "code": "000555",
           "name": "神州信息",
-          "price": 13.1,
+          "price": 13.57,
           "score": 58.1,
           "strategy_score": 87.3,
           "strategy": "超跌反转",
@@ -447,7 +447,7 @@
         {
           "code": "300324",
           "name": "旋极信息",
-          "price": 5.0,
+          "price": 4.89,
           "score": 48.5,
           "strategy_score": 77.6,
           "strategy": "超跌反转",
@@ -457,7 +457,7 @@
         {
           "code": "600839",
           "name": "四川长虹",
-          "price": 6.61,
+          "price": 6.64,
           "score": 49.2,
           "strategy_score": 77.1,
           "strategy": "超跌反转",
@@ -467,7 +467,7 @@
         {
           "code": "002242",
           "name": "九阳股份",
-          "price": 32.26,
+          "price": 35.6,
           "score": 46.0,
           "strategy_score": 75.6,
           "strategy": "超跌反转",
@@ -475,9 +475,19 @@
           "reason": "[超跌反转] 10日跌-11.5% + 较20日高回撤-29.4% + 止跌企稳"
         },
         {
+          "code": "601579",
+          "name": "会稽山",
+          "price": 24.35,
+          "score": 51.2,
+          "strategy_score": 75.5,
+          "strategy": "超跌反转",
+          "strategy_key": "oversold",
+          "reason": "[超跌反转] 5日跌-15.5% + 较20日高回撤-18.5% + 止跌企稳"
+        },
+        {
           "code": "002197",
           "name": "证通电子",
-          "price": 8.57,
+          "price": 9.27,
           "score": 52.4,
           "strategy_score": 75.1,
           "strategy": "超跌反转",
@@ -485,19 +495,9 @@
           "reason": "[超跌反转] 5日跌-19.3% + 较20日高回撤-27.2% + 止跌企稳"
         },
         {
-          "code": "002015",
-          "name": "协鑫能科",
-          "price": 9.79,
-          "score": 44.6,
-          "strategy_score": 74.8,
-          "strategy": "超跌反转",
-          "strategy_key": "oversold",
-          "reason": "[超跌反转] 5日跌-20.3% + 较20日高回撤-25.1% + 下影探底"
-        },
-        {
           "code": "300006",
           "name": "莱美药业",
-          "price": 7.26,
+          "price": 7.19,
           "score": 43.4,
           "strategy_score": 74.3,
           "strategy": "超跌反转",
@@ -505,9 +505,19 @@
           "reason": "[超跌反转] 10日跌-15.4% + 较20日高回撤-31.1% + 止跌企稳"
         },
         {
+          "code": "002565",
+          "name": "顺灏股份",
+          "price": 9.19,
+          "score": 45.1,
+          "strategy_score": 71.7,
+          "strategy": "超跌反转",
+          "strategy_key": "oversold",
+          "reason": "[超跌反转] 10日跌-18.6% + 较20日高回撤-24.1% + 止跌企稳"
+        },
+        {
           "code": "000158",
           "name": "常山北明",
-          "price": 18.4,
+          "price": 19.0,
           "score": 45.3,
           "strategy_score": 70.0,
           "strategy": "超跌反转",
@@ -523,7 +533,7 @@
         {
           "code": "002467",
           "name": "二六三",
-          "price": 7.45,
+          "price": 7.67,
           "score": 74.2,
           "strategy_score": 72.9,
           "strategy": "趋势质量",
@@ -533,7 +543,7 @@
         {
           "code": "603112",
           "name": "华翔股份",
-          "price": 24.74,
+          "price": 23.44,
           "score": 55.7,
           "strategy_score": 72.9,
           "strategy": "趋势质量",
@@ -541,19 +551,9 @@
           "reason": "[趋势质量] 趋势向上 + 20日+62.5% + 阳线占比74%"
         },
         {
-          "code": "000573",
-          "name": "粤宏远Ａ",
-          "price": 5.07,
-          "score": 61.3,
-          "strategy_score": 68.2,
-          "strategy": "趋势质量",
-          "strategy_key": "trend_quality",
-          "reason": "[趋势质量] 趋势向上 + 20日+30.2% + 阳线占比63%"
-        },
-        {
           "code": "300017",
           "name": "网宿科技",
-          "price": 17.63,
+          "price": 17.59,
           "score": 46.8,
           "strategy_score": 68.2,
           "strategy": "趋势质量",
@@ -563,7 +563,7 @@
         {
           "code": "600171",
           "name": "上海贝岭",
-          "price": 23.44,
+          "price": 22.48,
           "score": 46.5,
           "strategy_score": 68.2,
           "strategy": "趋势质量",
@@ -573,7 +573,7 @@
         {
           "code": "600877",
           "name": "电科芯片",
-          "price": 13.97,
+          "price": 14.37,
           "score": 66.3,
           "strategy_score": 65.8,
           "strategy": "趋势质量",
@@ -583,7 +583,7 @@
         {
           "code": "600376",
           "name": "首开股份",
-          "price": 3.82,
+          "price": 3.7,
           "score": 65.3,
           "strategy_score": 65.8,
           "strategy": "趋势质量",
@@ -593,7 +593,7 @@
         {
           "code": "002212",
           "name": "天融信",
-          "price": 7.0,
+          "price": 6.89,
           "score": 59.3,
           "strategy_score": 65.8,
           "strategy": "趋势质量",
@@ -601,19 +601,19 @@
           "reason": "[趋势质量] 趋势向上 + 20日+27.3% + 阳线占比58%"
         },
         {
-          "code": "002583",
-          "name": "海能达",
-          "price": 10.25,
-          "score": 58.6,
+          "code": "600719",
+          "name": "大连热电",
+          "price": 8.2,
+          "score": 50.6,
           "strategy_score": 65.8,
           "strategy": "趋势质量",
           "strategy_key": "trend_quality",
-          "reason": "[趋势质量] 趋势向上 + 20日+22.1% + 阳线占比58%"
+          "reason": "[趋势质量] 趋势向上 + 20日+28.9% + 阳线占比58%"
         },
         {
           "code": "600850",
           "name": "电科数字",
-          "price": 15.97,
+          "price": 15.56,
           "score": 45.8,
           "strategy_score": 65.8,
           "strategy": "趋势质量",
@@ -629,7 +629,7 @@
         {
           "code": "002268",
           "name": "电科网安",
-          "price": 27.08,
+          "price": 28.17,
           "score": 68.5,
           "strategy_score": 88.7,
           "strategy": "资金热度",
@@ -639,7 +639,7 @@
         {
           "code": "300620",
           "name": "光库科技",
-          "price": 210.72,
+          "price": 206.75,
           "score": 61.6,
           "strategy_score": 86.9,
           "strategy": "资金热度",
@@ -649,7 +649,7 @@
         {
           "code": "300394",
           "name": "天孚通信",
-          "price": 157.0,
+          "price": 153.13,
           "score": 61.3,
           "strategy_score": 86.9,
           "strategy": "资金热度",
@@ -659,7 +659,7 @@
         {
           "code": "603893",
           "name": "瑞芯微",
-          "price": 246.22,
+          "price": 240.38,
           "score": 54.7,
           "strategy_score": 86.6,
           "strategy": "资金热度",
@@ -669,7 +669,7 @@
         {
           "code": "300308",
           "name": "中际旭创",
-          "price": 463.01,
+          "price": 459.18,
           "score": 52.9,
           "strategy_score": 86.2,
           "strategy": "资金热度",
@@ -679,7 +679,7 @@
         {
           "code": "300502",
           "name": "新易盛",
-          "price": 205.2,
+          "price": 201.23,
           "score": 53.4,
           "strategy_score": 85.2,
           "strategy": "资金热度",
@@ -689,7 +689,7 @@
         {
           "code": "002467",
           "name": "二六三",
-          "price": 7.45,
+          "price": 7.67,
           "score": 74.2,
           "strategy_score": 85.0,
           "strategy": "资金热度",
@@ -699,7 +699,7 @@
         {
           "code": "603667",
           "name": "五洲新春",
-          "price": 66.08,
+          "price": 64.36,
           "score": 60.7,
           "strategy_score": 85.0,
           "strategy": "资金热度",
@@ -709,7 +709,7 @@
         {
           "code": "002384",
           "name": "东山精密",
-          "price": 82.34,
+          "price": 79.46,
           "score": 52.2,
           "strategy_score": 84.7,
           "strategy": "资金热度",
@@ -717,9 +717,19 @@
           "reason": "[资金热度] 5日均额80.2亿 + 资金代理+11.65亿"
         },
         {
+          "code": "000559",
+          "name": "万向钱潮",
+          "price": 11.91,
+          "score": 62.7,
+          "strategy_score": 84.5,
+          "strategy": "资金热度",
+          "strategy_key": "money_flow",
+          "reason": "[资金热度] 5日均额17.3亿 + 资金代理+2.66亿 + 量比1.52"
+        },
+        {
           "code": "603119",
           "name": "浙江荣泰",
-          "price": 67.96,
+          "price": 67.2,
           "score": 59.7,
           "strategy_score": 83.1,
           "strategy": "资金热度",
@@ -729,7 +739,7 @@
         {
           "code": "688498",
           "name": "源杰科技",
-          "price": 821.18,
+          "price": 814.0,
           "score": 53.1,
           "strategy_score": 83.1,
           "strategy": "资金热度",
@@ -739,7 +749,7 @@
         {
           "code": "300638",
           "name": "广和通",
-          "price": 21.25,
+          "price": 20.06,
           "score": 57.5,
           "strategy_score": 82.2,
           "strategy": "资金热度",
@@ -749,7 +759,7 @@
         {
           "code": "002472",
           "name": "双环传动",
-          "price": 49.56,
+          "price": 48.44,
           "score": 59.0,
           "strategy_score": 82.1,
           "strategy": "资金热度",
@@ -759,7 +769,7 @@
         {
           "code": "002475",
           "name": "立讯精密",
-          "price": 49.91,
+          "price": 49.3,
           "score": 51.4,
           "strategy_score": 81.3,
           "strategy": "资金热度",
@@ -769,7 +779,7 @@
         {
           "code": "000721",
           "name": "西安饮食",
-          "price": 9.8,
+          "price": 10.43,
           "score": 52.8,
           "strategy_score": 81.1,
           "strategy": "资金热度",
@@ -777,9 +787,19 @@
           "reason": "[资金热度] 5日均额11.9亿 + 资金代理+2.13亿 + 量比2.68"
         },
         {
+          "code": "688608",
+          "name": "恒玄科技",
+          "price": 129.45,
+          "score": 58.7,
+          "strategy_score": 80.0,
+          "strategy": "资金热度",
+          "strategy_key": "money_flow",
+          "reason": "[资金热度] 5日均额12.6亿 + 资金代理+2.52亿 + 量比1.24"
+        },
+        {
           "code": "605488",
           "name": "福莱新材",
-          "price": 54.48,
+          "price": 52.4,
           "score": 51.6,
           "strategy_score": 79.1,
           "strategy": "资金热度",
@@ -789,7 +809,7 @@
         {
           "code": "002364",
           "name": "中恒电气",
-          "price": 26.7,
+          "price": 26.98,
           "score": 67.8,
           "strategy_score": 79.0,
           "strategy": "资金热度",
@@ -799,32 +819,12 @@
         {
           "code": "300369",
           "name": "绿盟科技",
-          "price": 14.93,
+          "price": 14.43,
           "score": 65.2,
           "strategy_score": 75.7,
           "strategy": "资金热度",
           "strategy_key": "money_flow",
           "reason": "[资金热度] 5日均额14.2亿 + 资金代理+3.02亿"
-        },
-        {
-          "code": "300903",
-          "name": "科翔股份",
-          "price": 69.3,
-          "score": 48.6,
-          "strategy_score": 74.9,
-          "strategy": "资金热度",
-          "strategy_key": "money_flow",
-          "reason": "[资金热度] 5日均额12.8亿 + 资金代理+2.67亿"
-        },
-        {
-          "code": "300258",
-          "name": "精锻科技",
-          "price": 12.1,
-          "score": 55.3,
-          "strategy_score": 73.9,
-          "strategy": "资金热度",
-          "strategy_key": "money_flow",
-          "reason": "[资金热度] 5日均额7.7亿 + 资金代理+2.99亿 + 量比2.62"
         }
       ]
     },
@@ -833,9 +833,19 @@
       "name": "均衡多因子",
       "items": [
         {
+          "code": "601888",
+          "name": "中国中免",
+          "price": 52.28,
+          "score": 49.7,
+          "strategy_score": 75.8,
+          "strategy": "均衡多因子",
+          "strategy_key": "balanced_multi",
+          "reason": "[均衡多因子] MA20偏离+1.6% + 量比1.33 + 10日+3.9%"
+        },
+        {
           "code": "688795",
           "name": "摩尔线程",
-          "price": 331.35,
+          "price": 331.59,
           "score": 45.3,
           "strategy_score": 71.6,
           "strategy": "均衡多因子",
@@ -843,19 +853,9 @@
           "reason": "[均衡多因子] MA20偏离+4.9% + 量比1.14 + 10日+6.9%"
         },
         {
-          "code": "300050",
-          "name": "世纪鼎利",
-          "price": 6.44,
-          "score": 50.6,
-          "strategy_score": 70.3,
-          "strategy": "均衡多因子",
-          "strategy_key": "balanced_multi",
-          "reason": "[均衡多因子] MA20偏离+3.6% + 量比1.29 + 10日+6.0%"
-        },
-        {
           "code": "002050",
           "name": "三花智控",
-          "price": 35.79,
+          "price": 34.91,
           "score": 51.9,
           "strategy_score": 68.8,
           "strategy": "均衡多因子",
@@ -865,7 +865,7 @@
         {
           "code": "601689",
           "name": "拓普集团",
-          "price": 52.51,
+          "price": 51.11,
           "score": 51.6,
           "strategy_score": 68.5,
           "strategy": "均衡多因子",
@@ -875,7 +875,7 @@
         {
           "code": "600519",
           "name": "XD贵州茅",
-          "price": 1495.88,
+          "price": 1506.0,
           "score": 54.2,
           "strategy_score": 68.4,
           "strategy": "均衡多因子",
@@ -883,29 +883,19 @@
           "reason": "[均衡多因子] MA20偏离+1.0% + 量比0.82 + 10日+1.8%"
         },
         {
-          "code": "002724",
-          "name": "海洋王",
-          "price": 11.0,
-          "score": 47.3,
-          "strategy_score": 67.8,
+          "code": "600150",
+          "name": "中国船舶",
+          "price": 36.06,
+          "score": 53.5,
+          "strategy_score": 68.1,
           "strategy": "均衡多因子",
           "strategy_key": "balanced_multi",
-          "reason": "[均衡多因子] MA20偏离+6.1% + 量比0.95 + 10日+5.8%"
-        },
-        {
-          "code": "301391",
-          "name": "卡莱特",
-          "price": 72.4,
-          "score": 48.1,
-          "strategy_score": 67.7,
-          "strategy": "均衡多因子",
-          "strategy_key": "balanced_multi",
-          "reason": "[均衡多因子] MA20偏离+5.2% + 量比1.10 + 10日+2.3%"
+          "reason": "[均衡多因子] MA20偏离+0.8% + 量比0.90 + 10日+1.9%"
         },
         {
           "code": "000333",
           "name": "美的集团",
-          "price": 91.8,
+          "price": 92.71,
           "score": 43.7,
           "strategy_score": 67.7,
           "strategy": "均衡多因子",
@@ -915,7 +905,7 @@
         {
           "code": "688322",
           "name": "奥比中光",
-          "price": 110.01,
+          "price": 107.11,
           "score": 44.6,
           "strategy_score": 67.5,
           "strategy": "均衡多因子",
@@ -923,9 +913,19 @@
           "reason": "[均衡多因子] MA20偏离+4.3% + 量比1.00 + 10日+2.3%"
         },
         {
+          "code": "300007",
+          "name": "汉威科技",
+          "price": 40.08,
+          "score": 46.2,
+          "strategy_score": 66.4,
+          "strategy": "均衡多因子",
+          "strategy_key": "balanced_multi",
+          "reason": "[均衡多因子] MA20偏离+5.8% + 量比1.02 + 10日+3.0%"
+        },
+        {
           "code": "601899",
           "name": "紫金矿业",
-          "price": 25.22,
+          "price": 25.0,
           "score": 59.2,
           "strategy_score": 65.9,
           "strategy": "均衡多因子",
@@ -935,7 +935,7 @@
         {
           "code": "002249",
           "name": "大洋电机",
-          "price": 6.9,
+          "price": 6.96,
           "score": 44.8,
           "strategy_score": 65.7,
           "strategy": "均衡多因子",
@@ -945,7 +945,7 @@
         {
           "code": "688072",
           "name": "拓荆科技",
-          "price": 605.0,
+          "price": 603.33,
           "score": 44.4,
           "strategy_score": 65.1,
           "strategy": "均衡多因子",
@@ -961,12 +961,22 @@
         {
           "code": "600519",
           "name": "XD贵州茅",
-          "price": 1495.88,
+          "price": 1506.0,
           "score": 54.2,
           "strategy_score": 73.2,
           "strategy": "低波质量",
           "strategy_key": "low_vol_quality",
           "reason": "[低波质量] 波动20.0% + 回撤-3.1% + 站上MA20"
+        },
+        {
+          "code": "600150",
+          "name": "中国船舶",
+          "price": 36.06,
+          "score": 53.5,
+          "strategy_score": 65.7,
+          "strategy": "低波质量",
+          "strategy_key": "low_vol_quality",
+          "reason": "[低波质量] 波动24.7% + 回撤-3.0% + 站上MA20"
         }
       ]
     },
@@ -977,29 +987,29 @@
     }
   ],
   "announcement_check": {
-    "checked_count": 13,
+    "checked_count": 12,
     "lookback_days": 7,
     "high_risk_count": 0,
     "excluded_count": 0,
     "excluded_codes": [],
-    "summary_text": "已对盘后选股计划池内 13 只重点候选做近期（近 7 天）公告排雷，未检出减持 / 立案 / 退市等高风险信号。",
-    "checked_at": "2026-12-18T09:39:41.579963+08:00"
+    "summary_text": "已对盘后选股计划池内 12 只重点候选做近期（近 7 天）公告排雷，未检出减持 / 立案 / 退市等高风险信号。",
+    "checked_at": "2026-12-18T13:03:32.415477+08:00"
   },
   "risk_excluded": [],
   "candidates": [
     {
       "code": "002467",
       "name": "二六三",
-      "price": 7.45,
+      "price": 7.67,
       "score": 74.2,
       "strategy": "放量突破",
       "strategy_key": "breakout",
       "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比2.75",
       "buy_range": [
-        7.34,
-        7.56
+        7.55,
+        7.79
       ],
-      "stop_loss": 7.08,
+      "stop_loss": 7.29,
       "suggest_position_pct": 0.176,
       "vol_ratio": 2.75,
       "ret_5d": 33.51,
@@ -1086,16 +1096,16 @@
     {
       "code": "002268",
       "name": "电科网安",
-      "price": 27.08,
+      "price": 28.17,
       "score": 68.5,
       "strategy": "放量突破",
       "strategy_key": "breakout",
       "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.80",
       "buy_range": [
-        26.67,
-        27.49
+        27.75,
+        28.59
       ],
-      "stop_loss": 25.73,
+      "stop_loss": 26.76,
       "suggest_position_pct": 0.167,
       "vol_ratio": 1.8,
       "ret_5d": 11.2,
@@ -1181,16 +1191,16 @@
     {
       "code": "002364",
       "name": "中恒电气",
-      "price": 26.7,
+      "price": 26.98,
       "score": 67.8,
       "strategy": "放量突破",
       "strategy_key": "breakout",
       "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比2.22",
       "buy_range": [
-        26.3,
-        27.1
+        26.58,
+        27.38
       ],
-      "stop_loss": 25.36,
+      "stop_loss": 25.63,
       "suggest_position_pct": 0.166,
       "vol_ratio": 2.22,
       "ret_5d": 26.49,
@@ -1277,16 +1287,16 @@
     {
       "code": "600877",
       "name": "电科芯片",
-      "price": 13.97,
+      "price": 14.37,
       "score": 66.3,
       "strategy": "放量突破",
       "strategy_key": "breakout",
       "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.65",
       "buy_range": [
-        13.76,
-        14.18
+        14.15,
+        14.59
       ],
-      "stop_loss": 13.27,
+      "stop_loss": 13.65,
       "suggest_position_pct": 0.164,
       "vol_ratio": 1.65,
       "ret_5d": 28.28,
@@ -1371,22 +1381,22 @@
       "watch_keywords": []
     },
     {
-      "code": "300508",
-      "name": "维宏股份",
-      "price": 57.3,
-      "score": 66.0,
+      "code": "603728",
+      "name": "鸣志电器",
+      "price": 63.77,
+      "score": 65.7,
       "strategy": "放量突破",
       "strategy_key": "breakout",
-      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.34",
+      "reason": "[放量突破] 均线多头 + 放量突破20日高 + 量比1.41",
       "buy_range": [
-        56.44,
-        58.16
+        62.81,
+        64.73
       ],
-      "stop_loss": 54.43,
-      "suggest_position_pct": 0.164,
-      "vol_ratio": 1.34,
-      "ret_5d": 33.69,
-      "avg_amount_5": 7.4,
+      "stop_loss": 60.58,
+      "suggest_position_pct": 0.163,
+      "vol_ratio": 1.41,
+      "ret_5d": 27.03,
+      "avg_amount_5": 8.44,
       "high_risk": false,
       "auto_buy_allowed": true,
       "factors": {
@@ -1395,71 +1405,70 @@
         "strategy_tags": [
           "均线多头",
           "放量突破20日高",
-          "量比1.34",
+          "量比1.41",
           "2策略共振+5分"
         ],
         "strategy_scores": {
-          "breakout": 96.8,
+          "breakout": 97.8,
           "pullback": 45.0,
           "oversold": 0.0,
-          "trend_quality": 49.4,
-          "money_flow": 70.8,
-          "balanced_multi": 32.5,
-          "low_vol_quality": 18.4,
-          "double_low": 36.7
+          "trend_quality": 54.2,
+          "money_flow": 72.2,
+          "balanced_multi": 32.1,
+          "low_vol_quality": 21.8,
+          "double_low": 11.0
         },
         "strategy_tags_map": {
           "breakout": [
             "均线多头",
             "放量突破20日高",
-            "量比1.34"
+            "量比1.41"
           ],
           "pullback": [
-            "20日涨62.9%",
+            "20日涨39.4%",
             "守稳MA20"
           ],
           "oversold": [],
           "trend_quality": [
             "趋势向上",
-            "20日+62.9%"
+            "20日+39.4%",
+            "阳线占比63%"
           ],
           "money_flow": [
-            "5日均额7.4亿",
-            "资金代理+3.08亿",
-            "量比1.34"
+            "5日均额8.4亿",
+            "资金代理+3.16亿",
+            "量比1.41"
           ],
           "balanced_multi": [
-            "偏离略高+29.0%",
-            "量比1.34",
-            "均额5.6亿"
+            "偏离略高+26.2%",
+            "量比1.41",
+            "均额6.0亿"
           ],
           "low_vol_quality": [
-            "波动145.2%",
-            "回撤-17.6%",
+            "波动91.8%",
+            "回撤-12.8%",
             "站上MA20"
           ],
-          "double_low": [
-            "60日回撤-4.5%"
-          ]
+          "double_low": []
         },
-        "top_strategy_score": 96.8,
-        "other_avg_score": 36.1,
+        "top_strategy_score": 97.8,
+        "other_avg_score": 33.8,
         "resonance_count": 2,
         "resonance_bonus": 5.0,
-        "ma5": 49.05,
-        "ma10": 45.67,
-        "ma20": 44.28,
-        "vol_ratio": 1.34,
-        "ret_5d": 33.69,
+        "ma5": 57.5,
+        "ma10": 54.41,
+        "ma20": 52.7,
+        "vol_ratio": 1.41,
+        "ret_5d": 27.03,
         "breakout": 1.0,
         "bullish": 1.0,
-        "avg_amount_5": 739666826.6,
-        "money_flow_proxy": 307830754.4,
-        "score": 66.0,
-        "composite_score": 66.0,
-        "last_close": 57.1,
-        "last_high": 59.78,
-        "last_low": 55.1
+        "avg_amount_5": 844071139.4,
+        "money_flow_proxy": 316003252.0,
+        "score": 65.7,
+        "composite_score": 65.7,
+        "last_close": 66.5,
+        "last_high": 66.5,
+        "last_low": 61.65
       },
       "risk_keywords": [],
       "watch_keywords": []
