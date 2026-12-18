@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T06:55:15.273366+08:00",
+  "generated_at": "2026-12-18T09:30:11.647972+08:00",
   "trade_date": "2026-12-18",
   "plan_date": "2026-12-17",
   "safe_list": [
@@ -98,11 +98,11 @@
       },
       "risk_keywords": [],
       "watch_keywords": [],
-      "open_pct": 1.92,
-      "open_price": 6.9,
-      "current_price": 7.45,
+      "open_pct": -1.88,
+      "open_price": 7.31,
+      "current_price": 7.31,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-18T06:55:00.870122+08:00",
+      "check_time": "2026-12-18T09:29:57.244705+08:00",
       "status": "safe"
     },
     {
@@ -199,11 +199,11 @@
       },
       "risk_keywords": [],
       "watch_keywords": [],
-      "open_pct": -0.51,
-      "open_price": 23.53,
-      "current_price": 26.02,
+      "open_pct": 4.92,
+      "open_price": 27.3,
+      "current_price": 27.3,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-18T06:55:04.470944+08:00",
+      "check_time": "2026-12-18T09:30:00.845491+08:00",
       "status": "safe"
     },
     {
@@ -301,11 +301,11 @@
       },
       "risk_keywords": [],
       "watch_keywords": [],
-      "open_pct": 0.0,
-      "open_price": 25.73,
-      "current_price": 27.46,
+      "open_pct": -2.4,
+      "open_price": 26.8,
+      "current_price": 26.8,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-18T06:55:08.071747+08:00",
+      "check_time": "2026-12-18T09:30:04.446299+08:00",
       "status": "safe"
     },
     {
@@ -400,11 +400,11 @@
       },
       "risk_keywords": [],
       "watch_keywords": [],
-      "open_pct": 3.49,
-      "open_price": 62.56,
-      "current_price": 66.5,
+      "open_pct": -0.75,
+      "open_price": 66.0,
+      "current_price": 66.0,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-18T06:55:11.672528+08:00",
+      "check_time": "2026-12-18T09:30:08.047106+08:00",
       "status": "safe"
     },
     {
@@ -503,11 +503,11 @@
       },
       "risk_keywords": [],
       "watch_keywords": [],
-      "open_pct": 2.07,
-      "open_price": 17.78,
-      "current_price": 17.46,
+      "open_pct": -0.57,
+      "open_price": 17.36,
+      "current_price": 17.36,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-18T06:55:15.273302+08:00",
+      "check_time": "2026-12-18T09:30:11.647898+08:00",
       "status": "safe"
     }
   ],
