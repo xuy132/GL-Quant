@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T06:55:11.542847+08:00",
+  "generated_at": "2026-12-19T12:55:24.625312+08:00",
   "trade_date": "2026-12-19",
   "plan_date": "2026-12-18",
   "safe_list": [
@@ -102,7 +102,7 @@
       "open_price": 59.9,
       "current_price": 63.5,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-19T06:54:57.139788+08:00",
+      "check_time": "2026-12-19T12:55:10.222624+08:00",
       "status": "safe"
     },
     {
@@ -205,7 +205,7 @@
       "open_price": 14.3,
       "current_price": 14.16,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-19T06:55:00.740557+08:00",
+      "check_time": "2026-12-19T12:55:13.823305+08:00",
       "status": "safe"
     },
     {
@@ -307,7 +307,7 @@
       "open_price": 7.31,
       "current_price": 7.73,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-19T06:55:04.341309+08:00",
+      "check_time": "2026-12-19T12:55:17.423962+08:00",
       "status": "safe"
     },
     {
@@ -409,7 +409,7 @@
       "open_price": 27.3,
       "current_price": 27.57,
       "snapshot_source": "sina_spot",
-      "check_time": "2026-12-19T06:55:11.542796+08:00",
+      "check_time": "2026-12-19T12:55:24.625262+08:00",
       "status": "safe"
     }
   ],
