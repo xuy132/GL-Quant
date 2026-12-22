@@ -40,7 +40,7 @@ IM_CARD_MAX_CHARS = 1199
 _ANNOUNCEMENT_TIMEOUT_SEC = 25.0
 _MARKET_NEWS_TIMEOUT_SEC = 8.0
 _STOCK_NEWS_TIMEOUT_SEC = 15.0
-DEFAULT_DASHBOARD_URL = "https://guanlan.pages.dev/"
+DEFAULT_DASHBOARD_URL = "https://gl-quant.pages.dev/"
 
 
 def _non_neg_int(value: object, default: int = 0) -> int:

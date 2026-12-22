@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      ALPHASIFT_DASHBOARD_URL: https://guanlan.pages.dev/
+      ALPHASIFT_DASHBOARD_URL: https://gl-quant.pages.dev/
     steps:
       - uses: actions/checkout@v4
         with:

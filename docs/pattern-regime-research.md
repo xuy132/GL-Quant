@@ -75,7 +75,7 @@ alphasift patterns replay --pattern bottom_volume_yang --exclude-regimes freezin
 
 ### 3.1 实测结果：情绪 × 低套牢盘（`<15%`）联合 Walk-Forward 样本外对比
 
-基于同套 `5,577` 只 A 股实证包，将严格前视隔离的 H1 非逆风情绪过滤与结构先验 `overhead_supply_10pct < 15%` 联合投影到 `H2` 样本外窗口后（见线上实时 [Walk-Forward 样本外对比表](https://guanlan.pages.dev/?lang=zh#walk-forward-wrap) 与 `alphasift/pattern_replay.py` 中的 `h2_non_adverse_low_overhead`），9 套经典形态呈现出清晰的分化与诚实否定对照：
+基于同套 `5,577` 只 A 股实证包，将严格前视隔离的 H1 非逆风情绪过滤与结构先验 `overhead_supply_10pct < 15%` 联合投影到 `H2` 样本外窗口后（见线上实时 [Walk-Forward 样本外对比表](https://gl-quant.pages.dev/?lang=zh#walk-forward-wrap) 与 `alphasift/pattern_replay.py` 中的 `h2_non_adverse_low_overhead`），9 套经典形态呈现出清晰的分化与诚实否定对照：
 
 | 形态 ID | H2 基线日均 | H2 非逆风 (OOS) | H2 低套牢 `<15%` (OOS) | H2 联合门控 (`非逆风×<15%`) | 联合 `Δ` vs 基线 | 等权 `EW Δ` | 解读结论 |
 |---|---:|---:|---:|---:|---:|---:|---|

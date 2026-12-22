@@ -165,7 +165,7 @@ def test_build_markets_digest_with_news_success_and_graceful_degradation(tmp_pat
     digest_ok = build_markets_digest(
         runs_by_mkt,
         markets=["us", "US", "hk"],
-        detail_url="https://guanlan.pages.dev/",
+        detail_url="https://gl-quant.pages.dev/",
         include_news=True,
         config=cfg,
         regional_news_collector=lambda mkts, limit=4: (

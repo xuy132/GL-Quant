@@ -1711,7 +1711,7 @@ def render_readme(summary: dict[str, Any]) -> str:
         "the git history is the timestamped record. Each pick is then measured at T+5 / T+10 / T+20 "
         "trading days against its market benchmark.",
         "",
-        "**Dashboard:** https://guanlan.pages.dev/ · Code: "
+        "**Dashboard:** https://gl-quant.pages.dev/ · Code: "
         "[xuy132/GL-Quant](https://github.com/xuy132/GL-Quant) · "
         f"Updated {_clean_text(sum_obj.get('generated_at')) or '-'} · {_non_neg_int(sum_obj.get('run_count'))} saved runs",
         "",
@@ -1775,7 +1775,7 @@ def _atom_escape_attr(value: str) -> str:
 
 
 def _resolve_dashboard_url(dashboard_url: str | None = None) -> str:
-    default_url = "https://guanlan.pages.dev/"
+    default_url = "https://gl-quant.pages.dev/"
     raw = dashboard_url if dashboard_url is not None else os.getenv("ALPHASIFT_DASHBOARD_URL")
     base = _clean_text(raw)
     if not base or not base.lower().startswith(("http://", "https://")):

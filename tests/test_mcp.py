@@ -518,7 +518,7 @@ def test_mcp_markets_digest_tool_and_validation_guards(tmp_path):
             "arguments": {
                 "markets": ["us", "US", "hk"],
                 "include_news": False,
-                "detail_url": "https://guanlan.pages.dev/",
+                "detail_url": "https://gl-quant.pages.dev/",
             },
         },
     })
@@ -532,7 +532,7 @@ def test_mcp_markets_digest_tool_and_validation_guards(tmp_path):
     assert body["market_sections"][0]["top_picks"][0]["code"] == "AAPL"
     assert body["market_sections"][0]["top_picks"][0]["strategy_count"] == 2
     assert body["im_card_chars"] < 1200
-    assert "https://guanlan.pages.dev/" in body["im_card_markdown"]
+    assert "https://gl-quant.pages.dev/" in body["im_card_markdown"]
 
     for idx, bad_args in enumerate(
         [
@@ -643,7 +643,7 @@ def test_mcp_daily_report_tool_and_validation_guards(tmp_path):
         "method": "tools/call",
         "params": {
             "name": "alphasift_daily_report",
-            "arguments": {"include_runs": True, "detail_url": "https://guanlan.pages.dev/"},
+            "arguments": {"include_runs": True, "detail_url": "https://gl-quant.pages.dev/"},
         },
     })
     assert ok is not None
@@ -653,7 +653,7 @@ def test_mcp_daily_report_tool_and_validation_guards(tmp_path):
     assert body["ai_brief"]["mode"] == "rule_fallback"
     assert body["im_card_chars"] < 1200
     assert len(body["strategies"]) == 1
-    assert "https://guanlan.pages.dev/" in body["im_card_markdown"]
+    assert "https://gl-quant.pages.dev/" in body["im_card_markdown"]
 
     for idx, bad_args in enumerate(
         [

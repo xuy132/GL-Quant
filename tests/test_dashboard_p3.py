@@ -494,7 +494,7 @@ def test_build_site_emits_robots_txt_and_fork_safe_sitemap(tmp_path: Path, monke
     llms_text = (tmp_path / "llms.txt").read_text(encoding="utf-8")
     assert "# Guanlan" in llms_text
     assert "https://forkuser.github.io/alphasift/site/summary.json" in llms_text
-    assert "guanlan.pages.dev" not in robots
-    assert "guanlan.pages.dev" not in sitemap_text
-    assert "guanlan.pages.dev" not in llms_text
+    assert "gl-quant.pages.dev" not in robots
+    assert "gl-quant.pages.dev" not in sitemap_text
+    assert "gl-quant.pages.dev" not in llms_text
 

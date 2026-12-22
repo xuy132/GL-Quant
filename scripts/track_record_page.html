@@ -6,19 +6,19 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23090d16'/%3E%3Cpath d='M6 8h20l-7.5 8.8v6.6l-5 2.4V16.8L6 8z' fill='%233b82f6' fill-opacity='.25' stroke='%2360a5fa' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='23' r='2.5' fill='%2334d399'/%3E%3C/svg%3E">
 <title>Guanlan · 量化形态观测与回测基准</title>
 <meta name="description" content="Guanlan 开源全市场选股与验证引擎：A 股盘面宽度与情绪分布、多策略共识、公告排雷、规则 vs AI 同日配对归因、形态 250 日聚日验证与 T+5 / T+10 / T+20 不可成交口径评估。">
-<link rel="canonical" href="https://guanlan.pages.dev/">
+<link rel="canonical" href="https://gl-quant.pages.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Guanlan">
 <meta property="og:title" content="Guanlan · 形态 + AI 选股与多策略公开跟踪曲线">
 <meta property="og:description" content="A股/美股/港股等7市场每日自动选股、K线形态雷达、公告排雷、AI复盘日报与公开 T+5/T+10/T+20 策略跟踪曲线。">
-<meta property="og:url" content="https://guanlan.pages.dev/">
-<meta property="og:image" content="https://guanlan.pages.dev/social-preview.png">
+<meta property="og:url" content="https://gl-quant.pages.dev/">
+<meta property="og:image" content="https://gl-quant.pages.dev/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Guanlan · 形态 + AI 选股与多策略公开跟踪曲线">
 <meta name="twitter:description" content="A股/美股/港股等7市场每日自动选股、K线形态雷达、公告排雷、AI复盘日报与公开 T+5/T+10/T+20 策略跟踪曲线。">
-<meta name="twitter:image" content="https://guanlan.pages.dev/social-preview.png">
+<meta name="twitter:image" content="https://gl-quant.pages.dev/social-preview.png">
 <link rel="alternate" type="application/atom+xml" title="Guanlan Daily Feed" href="site/feed.xml">
 <script type="application/ld+json">
 {
@@ -27,10 +27,10 @@
   "name": "Guanlan",
   "applicationCategory": "FinanceApplication",
   "operatingSystem": "Cross-platform",
-  "url": "https://guanlan.pages.dev/",
+  "url": "https://gl-quant.pages.dev/",
   "codeRepository": "https://github.com/xuy132/GL-Quant",
   "license": "https://www.apache.org/licenses/LICENSE-2.0",
-  "image": "https://guanlan.pages.dev/social-preview.png",
+  "image": "https://gl-quant.pages.dev/social-preview.png",
   "inLanguage": ["zh-CN", "en", "ja"],
   "isAccessibleForFree": true,
   "offers": {
@@ -2635,7 +2635,7 @@ function buildShareMarkdown(brief, lang) {
     if (b.bottomRow) {
       lines.push(`- Honest Lagging Strategy (T+${b.win}): ${labelRow(b.bottomRow)}`);
     }
-    lines.push("Live dashboard: https://guanlan.pages.dev/?lang=en | Repo: https://github.com/xuy132/GL-Quant (Apache-2.0, research benchmark only)");
+    lines.push("Live dashboard: https://gl-quant.pages.dev/?lang=en | Repo: https://github.com/xuy132/GL-Quant (Apache-2.0, research benchmark only)");
   } else {
     lines.push(`**Guanlan 公开实盘基准（${b.tradeDate}）** · 累计 ${b.runCount} 次跟踪 · ${b.marketCount} 大市场`);
     if (b.regimeLabel || b.advanceRatioPct !== null) {
@@ -2650,7 +2650,7 @@ function buildShareMarkdown(brief, lang) {
     if (b.bottomRow) {
       lines.push(`- 诚实披露落后项（T+${b.win}）：${labelRow(b.bottomRow)}`);
     }
-    lines.push("公开看板：https://guanlan.pages.dev/?lang=zh | 开源仓库：https://github.com/xuy132/GL-Quant（Apache-2.0，仅作研究基准，非投资建议）");
+    lines.push("公开看板：https://gl-quant.pages.dev/?lang=zh | 开源仓库：https://github.com/xuy132/GL-Quant（Apache-2.0，仅作研究基准，非投资建议）");
   }
   return lines.join("\n");
 }
@@ -4968,7 +4968,7 @@ function drawShareCardCanvas(canvas, brief, lang) {
   // Footer
   ctx.fillStyle = "#60a5fa";
   ctx.font = `600 17px ${mono}`;
-  ctx.fillText("https://guanlan.pages.dev", 56, H - 48);
+  ctx.fillText("https://gl-quant.pages.dev", 56, H - 48);
   ctx.fillStyle = "#94a3b8";
   ctx.font = `500 15px ${mono}`;
   const footRight = "github.com/xuy132/GL-Quant · Apache-2.0 · Research Benchmark Only";

@@ -365,7 +365,7 @@ def test_config_resolves_fork_safe_dashboard_url_and_search_keys(monkeypatch):
 
     # 2. Upstream xuy132/GL-Quant resolves canonical site
     monkeypatch.setenv("GITHUB_REPOSITORY", "xuy132/GL-Quant")
-    assert Config.from_env().dashboard_url == "https://guanlan.pages.dev/"
+    assert Config.from_env().dashboard_url == "https://gl-quant.pages.dev/"
 
     # 3. Fork without ALPHASIFT_ENABLE_PAGES=true omits author's URL
     monkeypatch.setenv("GITHUB_REPOSITORY", "SomeUser/alphasift")

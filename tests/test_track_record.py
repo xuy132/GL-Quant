@@ -579,7 +579,7 @@ def test_load_runs_and_build_preserve_degradation_notes_and_market_news(tmp_path
     assert rep_sum["market_news"]["candidate_news"]["000001"][0]["source"] == "东财"
     readme_text = (tmp_path / "README.md").read_text(encoding="utf-8")
     assert "next_open" in readme_text
-    assert "guanlan.pages.dev" in readme_text
+    assert "gl-quant.pages.dev" in readme_text
 
 
 def test_build_site_sanitizes_nonfinite_metrics_in_public_json(tmp_path, monkeypatch):
@@ -700,8 +700,8 @@ def test_track_record_guards_malformed_runs_reports_logs_sitemap_feed_and_unknow
     assert summary["latest_report"]["pack_is_stale"] is False
     assert summary["latest_report"]["announcement_risks"]["flagged_items"][0]["negative_event_flags"] == ["减持"]
 
-    assert track_record._resolve_dashboard_url(True) == "https://guanlan.pages.dev/"  # type: ignore[arg-type]
-    assert track_record._resolve_dashboard_url("javascript:alert(1)") == "https://guanlan.pages.dev/"
+    assert track_record._resolve_dashboard_url(True) == "https://gl-quant.pages.dev/"  # type: ignore[arg-type]
+    assert track_record._resolve_dashboard_url("javascript:alert(1)") == "https://gl-quant.pages.dev/"
     sm = track_record.render_sitemap_xml({"days": ["bad"], "artifacts": {"daily_report_html": {"exists": "false"}}})
     assert "daily_report.html" not in sm
     atom = track_record.render_atom_feed(

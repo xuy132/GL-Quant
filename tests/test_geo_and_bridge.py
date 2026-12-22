@@ -43,12 +43,12 @@ def test_render_llms_txt_normal_and_malformed() -> None:
     assert "660 logged runs across 1 trading days (latest: 2026-12-18)" in text
     assert "paired AI-vs-Rules T+5 unlocked strategies: 1/2." in text
     assert "https://example.org/demo/site/summary.json" in text
-    assert "guanlan.pages.dev" not in text
+    assert "gl-quant.pages.dev" not in text
 
     # Malformed input never crashes
     safe = track_record.render_llms_txt(None)  # type: ignore[arg-type]
     assert "# Guanlan" in safe
-    assert "https://guanlan.pages.dev/" in safe
+    assert "https://gl-quant.pages.dev/" in safe
 
 
 def test_repo_llms_txt_and_docker_workflow_hygiene() -> None:

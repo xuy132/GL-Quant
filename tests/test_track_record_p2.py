@@ -738,7 +738,7 @@ assert.strictEqual(brief.topRows.length, 3);
 assert.strictEqual(brief.bottomRow.strategy, "blue_chip");
 
 const mdZh = api.buildShareMarkdown(brief, "zh");
-assert(mdZh.includes("2026-12-04") && mdZh.includes("+4.14%") && mdZh.includes("-4.11%") && mdZh.includes("guanlan.pages.dev"));
+assert(mdZh.includes("2026-12-04") && mdZh.includes("+4.14%") && mdZh.includes("-4.11%") && mdZh.includes("gl-quant.pages.dev"));
 const mdEn = api.buildShareMarkdown(brief, "en");
 assert(mdEn.includes("Guanlan Live Track Record") && mdEn.includes("Honest Lagging Strategy"));
 
