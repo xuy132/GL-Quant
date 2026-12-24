@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use GL-Quant (AlphaSift) in quantitative research or benchmarks, please cite it using the metadata below."
+title: "GL-Quant (AlphaSift): Auditable Multi-Market Quantitative Discovery & Anti-Survivorship T+N Benchmark"
+version: "0.5.0"
+date-released: "2026-12-09"
+license: "Apache-2.0"
+repository-code: "https://github.com/xuy132/GL-Quant"
+url: "https://gl-quant.pages.dev/"
+authors:
+  - alias: "xuy132"
+    name: "xuy132"
+keywords:
+  - quantitative-finance
+  - stock-screener
+  - multi-market
+  - a-shares
+  - model-context-protocol
+  - ai-trading
+  - track-record
+  - yaml-strategies
