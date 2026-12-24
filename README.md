@@ -2,7 +2,7 @@
 
 Every trading day after the close, a GitHub Action runs each built-in strategy with `--no-llm --save-run` and commits the saved run here. Picks are never edited afterwards; the git history is the timestamped record. Each pick is then measured at T+5 / T+10 / T+20 trading days against its market benchmark.
 
-**Dashboard:** https://gl-quant.pages.dev/ · Code: [xuy132/GL-Quant](https://github.com/xuy132/GL-Quant) · Updated 2026-12-24T07:43:53+00:00 · 702 saved runs
+**Dashboard:** https://gl-quant.pages.dev/ · Code: [xuy132/GL-Quant](https://github.com/xuy132/GL-Quant) · Updated 2026-12-24T17:25:36+00:00 · 702 saved runs
 
 > For research only, not investment advice. From 2026-11-21, entry uses `next_open` (explicitly tracking one-price limit-up untradable blocks); legacy pre-switch runs used signal-day `close`. Returns deduct round-trip costs, ignore dividends, and small samples are noisy.
 
@@ -57,7 +57,7 @@ Rules plus pre-model red flags use the original candidate pool. Only settled thr
 
 ## Latest session
 
-- **asia** finished 2026-12-24T07:42:51+00:00: 10/10 strategies ok
+- **asia** finished 2026-12-24T17:23:54+00:00: 0/0 strategies ok (15 skipped)
 - **us** finished 2026-12-21T22:34:25+00:00: 2/2 strategies ok
 
 Raw runs: [`data/runs/`](data/runs) · derived site data: [`site/`](site)
