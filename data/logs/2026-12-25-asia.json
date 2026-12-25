@@ -1,117 +1,87 @@
 {
   "session": "asia",
   "date": "2026-12-25",
-  "finished_at": "2026-12-25T12:31:17+00:00",
+  "finished_at": "2026-12-25T12:34:23+00:00",
   "entries": [
     {
       "market": "cn",
       "strategy": "balanced_alpha",
       "track": "rules",
-      "status": "ok",
-      "run_id": "ab1b847fcb17",
-      "picks": 5,
-      "snapshot_source": "em_datacenter",
-      "degradation": 0,
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
       "seconds": 0.0
     },
     {
       "market": "cn",
       "strategy": "blue_chip_income",
       "track": "rules",
-      "status": "ok",
-      "run_id": "513dd57fac88",
-      "picks": 5,
-      "snapshot_source": "em_datacenter",
-      "degradation": 0,
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
       "seconds": 0.0
     },
     {
       "market": "cn",
       "strategy": "capital_heat",
       "track": "rules",
-      "status": "ok",
-      "run_id": "eeca2fe3a1da",
-      "picks": 5,
-      "snapshot_source": "em_datacenter",
-      "degradation": 0,
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
       "seconds": 0.0
     },
     {
       "market": "cn",
       "strategy": "dual_low",
       "track": "rules",
-      "status": "ok",
-      "run_id": "12ec687fbe75",
-      "picks": 5,
-      "snapshot_source": "em_datacenter",
-      "degradation": 0,
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
       "seconds": 0.0
     },
     {
       "market": "cn",
       "strategy": "low_volatility_quality",
       "track": "rules",
-      "status": "ok",
-      "run_id": "e4dc3194c254",
-      "picks": 5,
-      "snapshot_source": "em_datacenter",
-      "degradation": 0,
-      "seconds": 0.1
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
+      "seconds": 0.0
     },
     {
       "market": "cn",
       "strategy": "momentum_quality",
       "track": "rules",
-      "status": "ok",
-      "run_id": "183dd97934d6",
-      "picks": 5,
-      "snapshot_source": "em_datacenter",
-      "degradation": 0,
-      "seconds": 0.1
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
+      "seconds": 0.0
     },
     {
       "market": "cn",
       "strategy": "oversold_reversal",
       "track": "rules",
-      "status": "ok",
-      "run_id": "b0fcbd01c2fb",
-      "picks": 5,
-      "snapshot_source": "em_datacenter",
-      "degradation": 0,
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
       "seconds": 0.0
     },
     {
       "market": "cn",
       "strategy": "quality_value",
       "track": "rules",
-      "status": "ok",
-      "run_id": "c326cfc15033",
-      "picks": 5,
-      "snapshot_source": "em_datacenter",
-      "degradation": 0,
-      "seconds": 0.1
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
+      "seconds": 0.0
     },
     {
       "market": "cn",
       "strategy": "shrink_pullback",
       "track": "rules",
-      "status": "ok",
-      "run_id": "f7d9919404e0",
-      "picks": 5,
-      "snapshot_source": "em_datacenter",
-      "degradation": 0,
-      "seconds": 0.2
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
+      "seconds": 0.0
     },
     {
       "market": "cn",
       "strategy": "volume_breakout",
       "track": "rules",
-      "status": "ok",
-      "run_id": "b693809e282a",
-      "picks": 3,
-      "snapshot_source": "em_datacenter",
-      "degradation": 0,
-      "seconds": 0.1
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
+      "seconds": 0.0
     },
     {
       "market": "hk",
@@ -125,11 +95,8 @@
       "market": "jp",
       "strategy": "global_value",
       "track": "rules",
-      "status": "ok",
-      "run_id": "a33e7134881b",
-      "picks": 5,
-      "snapshot_source": "yahoo_screener",
-      "degradation": 0,
+      "status": "skipped_duplicate",
+      "error": "already recorded 2026-12-25",
       "seconds": 0.0
     },
     {

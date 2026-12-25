@@ -8,7 +8,7 @@
   "stale_reason": null,
   "detail_url": "",
   "market": "cn",
-  "generated_at": "2026-12-25T12:32:39.674415+00:00",
+  "generated_at": "2026-12-25T12:35:10.016970+00:00",
   "usage_policy": "cn_only_regime_slice_only",
   "strategy_display_names": {
     "balanced_alpha": "均衡多因子",
@@ -27,63 +27,63 @@
   "strategy_track_stats": {
     "balanced_alpha": {
       "track": "rules",
-      "t5_matched": 135,
-      "t5_avg_excess_pct": 1.61,
-      "t5_beat_rate_pct": 57.0
+      "t5_matched": 140,
+      "t5_avg_excess_pct": 1.68,
+      "t5_beat_rate_pct": 57.9
     },
     "blue_chip_income": {
       "track": "rules",
-      "t5_matched": 135,
-      "t5_avg_excess_pct": 0.02,
-      "t5_beat_rate_pct": 54.1
+      "t5_matched": 140,
+      "t5_avg_excess_pct": 0.1,
+      "t5_beat_rate_pct": 55.0
     },
     "capital_heat": {
       "track": "rules",
-      "t5_matched": 135,
-      "t5_avg_excess_pct": -0.79,
-      "t5_beat_rate_pct": 47.4
+      "t5_matched": 140,
+      "t5_avg_excess_pct": -0.7,
+      "t5_beat_rate_pct": 47.9
     },
     "dual_low": {
       "track": "rules",
-      "t5_matched": 135,
-      "t5_avg_excess_pct": 1.45,
-      "t5_beat_rate_pct": 67.4
+      "t5_matched": 140,
+      "t5_avg_excess_pct": 1.49,
+      "t5_beat_rate_pct": 67.9
     },
     "low_volatility_quality": {
       "track": "rules",
-      "t5_matched": 135,
-      "t5_avg_excess_pct": 1.01,
-      "t5_beat_rate_pct": 62.2
+      "t5_matched": 140,
+      "t5_avg_excess_pct": 1.05,
+      "t5_beat_rate_pct": 63.6
     },
     "momentum_quality": {
       "track": "rules",
-      "t5_matched": 135,
-      "t5_avg_excess_pct": 0.74,
-      "t5_beat_rate_pct": 55.6
+      "t5_matched": 140,
+      "t5_avg_excess_pct": 0.6,
+      "t5_beat_rate_pct": 54.3
     },
     "oversold_reversal": {
       "track": "rules",
-      "t5_matched": 135,
-      "t5_avg_excess_pct": 0.06,
-      "t5_beat_rate_pct": 48.9
+      "t5_matched": 140,
+      "t5_avg_excess_pct": 0.0,
+      "t5_beat_rate_pct": 48.6
     },
     "quality_value": {
       "track": "rules",
-      "t5_matched": 135,
-      "t5_avg_excess_pct": 1.4,
-      "t5_beat_rate_pct": 60.7
+      "t5_matched": 140,
+      "t5_avg_excess_pct": 1.6,
+      "t5_beat_rate_pct": 62.1
     },
     "shrink_pullback": {
       "track": "rules",
-      "t5_matched": 134,
-      "t5_avg_excess_pct": 0.19,
-      "t5_beat_rate_pct": 55.2
+      "t5_matched": 139,
+      "t5_avg_excess_pct": 0.25,
+      "t5_beat_rate_pct": 56.1
     },
     "volume_breakout": {
       "track": "rules",
-      "t5_matched": 67,
-      "t5_avg_excess_pct": -1.75,
-      "t5_beat_rate_pct": 37.3
+      "t5_matched": 72,
+      "t5_avg_excess_pct": -1.09,
+      "t5_beat_rate_pct": 40.3
     }
   },
   "market_regime": {
