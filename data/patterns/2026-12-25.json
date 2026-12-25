@@ -5732,6 +5732,7 @@
     "three_white_soldiers_pullback": []
   },
   "usage_policy": "cn_only_regime_slice_only",
-  "expected_trade_date": "2026-12-25",
-  "pack_is_stale": false
+  "expected_trade_date": "2026-12-26",
+  "pack_is_stale": true,
+  "stale_reason": "数据包截止 2026-12-25，落后目标交易日 2026-12-26（降级展示）"
 }
