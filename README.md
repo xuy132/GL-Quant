@@ -2,7 +2,7 @@
 
 Every trading day after the close, a GitHub Action runs each built-in strategy with `--no-llm --save-run` and commits the saved run here. Picks are never edited afterwards; the git history is the timestamped record. Each pick is then measured at T+5 / T+10 / T+20 trading days against its market benchmark.
 
-**Dashboard:** https://gl-quant.pages.dev/ · Code: [xuy132/GL-Quant](https://github.com/xuy132/GL-Quant) · Updated 2026-12-24T17:25:36+00:00 · 702 saved runs
+**Dashboard:** https://gl-quant.pages.dev/ · Code: [xuy132/GL-Quant](https://github.com/xuy132/GL-Quant) · Updated 2026-12-25T02:41:37+00:00 · 704 saved runs
 
 > For research only, not investment advice. From 2026-11-21, entry uses `next_open` (explicitly tracking one-price limit-up untradable blocks); legacy pre-switch runs used signal-day `close`. Returns deduct round-trip costs, ignore dividends, and small samples are noisy.
 
@@ -35,8 +35,8 @@ Every trading day after the close, a GitHub Action runs each built-in strategy w
 | jp | 全球低估值 | 29 | 125 | -0.18% | 45% | 50 | -1.27% | 44% |
 | kr | 全球低估值 | 30 | 130 | +1.07% | 57% | 55 | +6.53% | 73% |
 | tw | 全球低估值 | 30 | 130 | +0.46% | 53% | 55 | +1.87% | 62% |
-| us | 全球低估值 | 28 | 115 | +0.19% | 45% | 40 | -0.69% | 45% |
-| us | US Momentum Quality | 28 | 115 | -0.38% | 50% | 40 | -0.48% | 40% |
+| us | 全球低估值 | 29 | 130 | +0.30% | 48% | 55 | -0.91% | 47% |
+| us | US Momentum Quality | 29 | 130 | -0.35% | 49% | 55 | -0.66% | 40% |
 
 ## Same-day risk control (CN, T+5)
 
@@ -58,6 +58,6 @@ Rules plus pre-model red flags use the original candidate pool. Only settled thr
 ## Latest session
 
 - **asia** finished 2026-12-24T17:23:54+00:00: 0/0 strategies ok (15 skipped)
-- **us** finished 2026-12-21T22:34:25+00:00: 2/2 strategies ok
+- **us** finished 2026-12-25T02:41:10+00:00: 2/2 strategies ok
 
 Raw runs: [`data/runs/`](data/runs) · derived site data: [`site/`](site)
